@@ -1,5 +1,6 @@
 #include <Mamuna.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <time.h>
 #include <uchar.h>
 
@@ -19,6 +20,7 @@ static int offsetScroll = 0;
 static int xR, yR;
 
 static uint32_t character = 0;
+static uint64_t startCounter = 0;
 
 #if defined(_WIN32)
 #include <windows.h>
@@ -484,6 +486,7 @@ bool Mamuna_Init(){
 	windows = Mamuna_CreateHashmapInt(sizeof(WindowNode), 10); //key to HWND uintptr_t
 
 	DestroyWindow(tmp);
+	startCounter = Mamuna_GetPerformanceCounter();
 	init = true;
 	return true;
 }
@@ -772,6 +775,21 @@ Mamuna_Button Mamuna_GetGlobalMouseState(int* x, int* y, int* Vscroll){
 	if(y) *y = yR;
 	if(Vscroll) *Vscroll = offsetScroll;
 	return butt;
+}
+
+const bool* Mamuna_GetGlobalKeyboardState(){
+	return globKeys;
+}
+
+const bool* Mamuna_GetKeyboardState(Mamuna_Window* window){
+	if(!windows || !window) return NULL;
+	WindowNode* win = Mamuna_HashmapIntGetElement(windows, window->index);
+	if(!win) return NULL;
+	return win->keys;
+}
+
+double Mamuna_GetTime(){
+	return (double)(Mamuna_GetPerformanceCounter() - startCounter) / (double)Mamuna_GetPerformanceFrequency();
 }
 
 #elif defined(__linux__)
@@ -1085,7 +1103,7 @@ bool Mamuna_Init(){
 	windows = Mamuna_CreateHashmapInt(sizeof(WindowNode), 10);
 	atom = XInternAtom(disp, "WM_DELETE_WINDOW", False);
 
-
+	startCounter = Mamuna_GetPerformanceCounter();
 	return true;
 }
 
@@ -1554,6 +1572,10 @@ Mamuna_Button Mamuna_GetMouseState(Mamuna_Window* window, int* x, int* y, int* V
 	if(y) *y = node->y;
 	if(Vscroll) *Vscroll = offsetScroll;
 	return butt;
+}
+
+double Mamuna_GetTime(){
+	return (double)(Mamuna_GetPerformanceCounter() - startCounter) / (double)Mamuna_GetPerformanceFrequency();
 }
 
 #else 
