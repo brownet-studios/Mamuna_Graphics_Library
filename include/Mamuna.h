@@ -227,13 +227,12 @@
 #define MAMUNA_CONTEXT_GL_FLAG_DEBUG_BIT (1 << 0)
 #define MAMUNA_CONTEXT_GL_FLAG_FORWARD_COMPATIBLE_BIT (1 << 1)
 
-#include <cglm/cglm.h>
-
 #include <stdbool.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <uchar.h>
 #include <glad/gl.h>
+#include <Mamuna_Math.h>
 
 
 
@@ -570,6 +569,7 @@ bool Mamuna_WindowIsActive(Mamuna_Window* window);
 
 uint64_t Mamuna_GetPerformanceFrequency();
 uint64_t Mamuna_GetPerformanceCounter();
+double Mamuna_GetTime();
 
 Mamuna_Context* Mamuna_CreateContext(Mamuna_Window* window);
 void Mamuna_DestroyContext(Mamuna_Context* context);
@@ -581,6 +581,9 @@ void Mamuna_SetSwapInterval(Mamuna_Window* window, int mode);
 uint32_t Mamuna_GetCharacterInput();
 Mamuna_Button Mamuna_GetGlobalMouseState(int* x, int* y, int* Vscroll);
 Mamuna_Button Mamuna_GetMouseState(Mamuna_Window* window, int* x, int* y, int* Vscroll);
+const bool* Mamuna_GetKeyboardState(Mamuna_Window* window);
+const bool* Mamuna_GetGlobalKeyboardState();
+
 
 void Mamuna_EnableDebugOutput(Mamuna_Renderer* renderer);
 void Mamuna_DisableDebugOutput(Mamuna_Renderer* renderer);
