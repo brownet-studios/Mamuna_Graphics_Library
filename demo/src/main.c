@@ -2,6 +2,7 @@
 #include <Mamuna_Math.h>
 #include <string.h>
 #include <stdlib.h>
+#include <stdio.h>
 #include <math.h>
 
 #define WIDTH 1024
@@ -20,7 +21,7 @@ int main(){
 	Mamuna_Renderer* renderer = Mamuna_CreateRenderer(window);
 	Mamuna_SetSwapInterval(window, 0);
 
-	Mamuna_EnableDebugOutput(renderer);
+	//Mamuna_EnableDebugOutput(renderer);
 	Mamuna_Enable(renderer, MAMUNA_BLEND);
 	//Mamuna_Enable(renderer, MAMUNA_DEPTH_TEST);
 	Mamuna_Enable(renderer, MAMUNA_PROGRAM_POINT_SIZE);
@@ -157,6 +158,9 @@ int main(){
 	uint64_t prev = Mamuna_GetPerformanceCounter();
 	uint64_t freq = Mamuna_GetPerformanceFrequency();
 	uint32_t prevCharacter = 0;
+
+	size_t frames = 0;
+	float frameTime = 0;
 	while(!Mamuna_WindowShouldClose(window)){
 		float time = Mamuna_GetTime();
 		uint64_t curr = Mamuna_GetPerformanceCounter();
@@ -233,7 +237,17 @@ int main(){
 	
 		Mamuna_DrawVertexes(renderer, 1, 2560, 0, 0, 0);
 
-		Mamuna_RenderPresent(renderer, window);
+		Mamuna_RenderPresent(renderer);
+		Mamuna_WindowSwapBuffers(window);
+		++frames;
+		frameTime += delta;
+		if(frameTime >= 1.f){
+			frameTime -= 1.f;
+			char newTitle[64];
+			sprintf(newTitle, "demo | FPS: %zu | FrameRate: %f", frames, delta);
+			Mamuna_RenameWindow(window, newTitle);
+			frames = 0;
+		}
 
 		memcpy(prevKeys, keys, sizeof(bool) * MAMUNA_KEY_LAST);
 
