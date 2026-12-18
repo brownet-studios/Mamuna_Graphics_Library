@@ -1,4 +1,5 @@
 #include <Mamuna.h>
+#include <Mamuna_Array.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
@@ -8,7 +9,7 @@ typedef struct Mamuna_Window {
 	size_t index;
 } Mamuna_Window;
 
-static Mamuna_Hashmap_Int* windows = NULL;
+static MA_Hashmap_Int* windows = NULL;
 
 static size_t openWindows = 0;
 static size_t createdWindows = 0;
@@ -195,7 +196,7 @@ LRESULT WINAPI WndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam){
 	switch(msg){
 		case WM_CLOSE:
 			{
-				WindowNode* node = Mamuna_HashmapIntGetElement(windows, (size_t)hwnd);
+				WindowNode* node = MA_HashmapIntGetElement(windows, (size_t)hwnd);
 				if(!node){
 					return 0;
 				}
@@ -204,7 +205,7 @@ LRESULT WINAPI WndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam){
 			}
 		case WM_ACTIVATE:
 			{
-				WindowNode* node = Mamuna_HashmapIntGetElement(windows, (size_t)hwnd);
+				WindowNode* node = MA_HashmapIntGetElement(windows, (size_t)hwnd);
 				if(!node){
 					return 0;
 				}
@@ -216,7 +217,7 @@ LRESULT WINAPI WndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam){
 		case WM_KEYDOWN:
 			{
 				globKeys[wparam] = true;
-				WindowNode* node = Mamuna_HashmapIntGetElement(windows, (size_t)hwnd);
+				WindowNode* node = MA_HashmapIntGetElement(windows, (size_t)hwnd);
 				if(node){
 					node->keys[wparam] = true;	
 				}
@@ -226,7 +227,7 @@ LRESULT WINAPI WndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam){
 			{
 				globKeys[wparam] = false;
 				
-				WindowNode* node = Mamuna_HashmapIntGetElement(windows, (size_t)hwnd);
+				WindowNode* node = MA_HashmapIntGetElement(windows, (size_t)hwnd);
 				if(node){
 					node->keys[wparam] = true;
 
@@ -296,7 +297,7 @@ LRESULT WINAPI WndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam){
 				GetCursorPos(&p);
 				xR = p.x;
 				yR = p.y;
-				WindowNode* node = Mamuna_HashmapIntGetElement(windows, (size_t)hwnd);
+				WindowNode* node = MA_HashmapIntGetElement(windows, (size_t)hwnd);
 				if(node){
 					node->x = LOWORD(lparam);
 					node->y = HIWORD(lparam);
@@ -483,7 +484,7 @@ bool Mamuna_Init(){
 		return false;
 	}
 
-	windows = Mamuna_CreateHashmapInt(sizeof(WindowNode), 10); //key to HWND uintptr_t
+	windows = MA_CreateHashmapInt(sizeof(WindowNode), 10); //key to HWND uintptr_t
 
 	DestroyWindow(tmp);
 	startCounter = Mamuna_GetPerformanceCounter();
@@ -501,7 +502,7 @@ void Mamuna_Quit(){
 
 	if(windows){
 		size_t count;
-		WindowNode* wins = Mamuna_DestroyHashmapInt(windows, &count);
+		WindowNode* wins = MA_DestroyHashmapInt(windows, &count);
 		for(size_t i = 0; i < count; ++i){
 			DestroyWindow(wins[i].win);
 		}
@@ -550,7 +551,7 @@ Mamuna_Window* Mamuna_CreateWindow(const char* title){
 
 	Mamuna_Window* window = calloc(sizeof(Mamuna_Window), 1);
 	window->index = (size_t)win;
-	Mamuna_HashmapIntAddElement(windows, window->index, &node);
+	MA_HashmapIntAddElement(windows, window->index, &node);
 	++openWindows;
 	return window;
 }
@@ -558,7 +559,7 @@ Mamuna_Window* Mamuna_CreateWindow(const char* title){
 void Mamuna_DestroyWindow(Mamuna_Window* window){
 	if(!init || !window) return;
 
-	WindowNode* win = Mamuna_HashmapIntRemoveElement(windows, window->index);
+	WindowNode* win = MA_HashmapIntRemoveElement(windows, window->index);
 	if(!win) return;
 
 	DestroyWindow(win->win);
@@ -570,7 +571,7 @@ void Mamuna_DestroyWindow(Mamuna_Window* window){
 MAMUNA_ENUM Mamuna_MoveWindow(Mamuna_Window* window, int x, int y){
 	if(!init || !window) return MAMUNA_ERROR;
 
-	WindowNode* node = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* node = MA_HashmapIntGetElement(windows, window->index);
 	if(!node) return MAMUNA_IS_NOT_EXIST;
 
 	SetWindowPos(node->win, NULL, x, y, 0, 0, SWP_NOSIZE | SWP_SHOWWINDOW);
@@ -581,7 +582,7 @@ MAMUNA_ENUM Mamuna_MoveWindow(Mamuna_Window* window, int x, int y){
 MAMUNA_ENUM Mamuna_ResizeWindow(Mamuna_Window* window, int w, int h){
 	if(!init || !window) return MAMUNA_ERROR;
 
-	WindowNode* node = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* node = MA_HashmapIntGetElement(windows, window->index);
 	if(!node) return MAMUNA_IS_NOT_EXIST;
 
 	if(!SetWindowPos(node->win, NULL, 0, 0, w, h, SWP_NOMOVE | SWP_NOZORDER)){
@@ -595,7 +596,7 @@ MAMUNA_ENUM Mamuna_ResizeWindow(Mamuna_Window* window, int w, int h){
 MAMUNA_ENUM Mamuna_SetWindowMode(Mamuna_Window* window, MAMUNA_ENUM mode){
 	if(!init || !window) return MAMUNA_ERROR;
 
-	WindowNode* node = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* node = MA_HashmapIntGetElement(windows, window->index);
 	if(!node) return MAMUNA_IS_NOT_EXIST;
 	switch(mode){
 		case MAMUNA_WINDOW_MODE_BORDERLESS:
@@ -620,7 +621,7 @@ MAMUNA_ENUM Mamuna_SetWindowMode(Mamuna_Window* window, MAMUNA_ENUM mode){
 MAMUNA_ENUM Mamuna_RenameWindow(Mamuna_Window* window, const char* name){
 	if(!init || !window || !name) return MAMUNA_ERROR;
 
-	WindowNode* node = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* node = MA_HashmapIntGetElement(windows, window->index);
 	if(!node){
 		return MAMUNA_IS_NOT_EXIST;
 	}
@@ -633,7 +634,7 @@ MAMUNA_ENUM Mamuna_RenameWindow(Mamuna_Window* window, const char* name){
 void Mamuna_WindowGetSize(Mamuna_Window* window, int* width, int* height){
 	if(!init || !window) return;
 
-	WindowNode* node = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* node = MA_HashmapIntGetElement(windows, window->index);
 	if(!node) return;
 
 	RECT tmp;
@@ -656,7 +657,7 @@ void Mamuna_PollEvents(){
 void Mamuna_WindowSwapBuffers(Mamuna_Window* window){
 	if(!init || !window) return;
 
-	WindowNode* node = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* node = MA_HashmapIntGetElement(windows, window->index);
 	if(!node) return;
 
 	HDC hdc = GetDC(node->win);
@@ -676,7 +677,7 @@ bool Mamuna_IsRunning(){
 bool Mamuna_WindowShouldClose(Mamuna_Window* window){
 	if(!init || !window) return true;
 
-	WindowNode* node = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* node = MA_HashmapIntGetElement(windows, window->index);
 	if(!node) return true;
 
 	return node->shouldClose;
@@ -685,7 +686,7 @@ bool Mamuna_WindowShouldClose(Mamuna_Window* window){
 bool Mamuna_WindowIsActive(Mamuna_Window* window){
 	if(!init || !window) return false;
 
-	WindowNode* node = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* node = MA_HashmapIntGetElement(windows, window->index);
 	if(!node) return false;
 
 	return node->isActive;
@@ -706,7 +707,7 @@ uint64_t Mamuna_GetPerformanceCounter(){
 Mamuna_Context* Mamuna_CreateContext(Mamuna_Window* window){
 	if(!init || !window) return NULL;
 	
-	WindowNode* node = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* node = MA_HashmapIntGetElement(windows, window->index);
 	if(!node) return NULL;
 
 	HDC hdc = GetDC(node->win);
@@ -732,7 +733,7 @@ void Mamuna_DestroyContext(Mamuna_Context* context){
 MAMUNA_ENUM Mamuna_MakeCurrent(Mamuna_Window* window, Mamuna_Context* context){
 	if(!init || !window || !context) return MAMUNA_ERROR;
 
-	WindowNode* node = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* node = MA_HashmapIntGetElement(windows, window->index);
 	if(!node) return MAMUNA_IS_NOT_EXIST;
 	HDC hdc = GetDC(node->win);
 	p_wglMakeCurrent(hdc, context->context);
@@ -761,7 +762,7 @@ uint32_t Mamuna_GetCharacterInput(){
 
 Mamuna_Button Mamuna_GetMouseState(Mamuna_Window* window, int* x, int* y, int* Vscroll){
 	if(!window || !init || !windows) return butt;
-	WindowNode* node = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* node = MA_HashmapIntGetElement(windows, window->index);
 	if(!node) return butt;
 
 	if(x) *x = node->x;
@@ -783,7 +784,7 @@ const bool* Mamuna_GetGlobalKeyboardState(){
 
 const bool* Mamuna_GetKeyboardState(Mamuna_Window* window){
 	if(!windows || !window) return NULL;
-	WindowNode* win = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* win = MA_HashmapIntGetElement(windows, window->index);
 	if(!win) return NULL;
 	return win->keys;
 }
@@ -1100,7 +1101,7 @@ bool Mamuna_Init(){
 		return false;
 	}
 
-	windows = Mamuna_CreateHashmapInt(sizeof(WindowNode), 10);
+	windows = MA_CreateHashmapInt(sizeof(WindowNode), 10);
 	atom = XInternAtom(disp, "WM_DELETE_WINDOW", False);
 
 	startCounter = Mamuna_GetPerformanceCounter();
@@ -1112,7 +1113,7 @@ void Mamuna_Quit(){
 
 	if(windows){
 		size_t count;
-		WindowNode* wins = Mamuna_DestroyHashmapInt(windows, &count);
+		WindowNode* wins = MA_DestroyHashmapInt(windows, &count);
 		for(size_t i = 0; i < count; ++i){
 			XDestroyWindow(disp, wins[i].win);
 		}
@@ -1254,7 +1255,7 @@ Mamuna_Window* Mamuna_CreateWindow(const char* title){
 	XFree(fbConf);
 	XFree(vInfo);
 
-	Mamuna_HashmapIntAddElement(windows, win, &node);
+	MA_HashmapIntAddElement(windows, win, &node);
 
 	Mamuna_Window* window = calloc(1, sizeof(Mamuna_Window));
 	window->index = win;
@@ -1266,7 +1267,7 @@ Mamuna_Window* Mamuna_CreateWindow(const char* title){
 void Mamuna_DestroyWindow(Mamuna_Window* window){
 	if(!window || !disp || !windows) return;
 
-	WindowNode* win = Mamuna_HashmapIntRemoveElement(windows, window->index);	
+	WindowNode* win = MA_HashmapIntRemoveElement(windows, window->index);	
 	free(window);
 
 	if(!win){
@@ -1284,7 +1285,7 @@ void Mamuna_DestroyWindow(Mamuna_Window* window){
 MAMUNA_ENUM Mamuna_MoveWindow(Mamuna_Window* window, int x, int y){
 	if(!window || !disp || !windows) return MAMUNA_ERROR;
 	
-	WindowNode* win = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* win = MA_HashmapIntGetElement(windows, window->index);
 	if(!win){
 		return MAMUNA_IS_NOT_EXIST;
 	}
@@ -1300,7 +1301,7 @@ MAMUNA_ENUM Mamuna_MoveWindow(Mamuna_Window* window, int x, int y){
 MAMUNA_ENUM Mamuna_ResizeWindow(Mamuna_Window* window, int w, int h){
 	if(!window || !disp || !windows) return MAMUNA_ERROR;
 
-	WindowNode* win = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* win = MA_HashmapIntGetElement(windows, window->index);
 	if(!win){
 		return MAMUNA_IS_NOT_EXIST;
 	}
@@ -1331,7 +1332,7 @@ MAMUNA_ENUM Mamuna_SetWindowMode(Mamuna_Window* window, MAMUNA_ENUM mode){
 MAMUNA_ENUM Mamuna_RenameWindow(Mamuna_Window* window, const char* name){
 	if(!window || !name || !disp || !windows) return MAMUNA_ERROR;
 	
-	WindowNode* win = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* win = MA_HashmapIntGetElement(windows, window->index);
 	if(!win){
 		return MAMUNA_IS_NOT_EXIST;
 	}
@@ -1353,14 +1354,14 @@ void Mamuna_PollEvents(){
 			{
 				if((Atom)ev.xclient.data.l[0] == atom){
 					size_t count;
-					WindowNode* win = Mamuna_HashmapIntGetElement(windows, ev.xclient.window);
+					WindowNode* win = MA_HashmapIntGetElement(windows, ev.xclient.window);
 					win->winShouldClose = true;
 				}
 			} break;
 			case FocusIn:
 			{
 				size_t count;
-				WindowNode* win = Mamuna_HashmapIntGetElement(windows, ev.xfocus.window);
+				WindowNode* win = MA_HashmapIntGetElement(windows, ev.xfocus.window);
 				win->winIsActive = true;
 
 				XSetICValues(xic, XNFocusWindow, win->win, NULL);
@@ -1369,7 +1370,7 @@ void Mamuna_PollEvents(){
 			case FocusOut:
 			{
 				size_t count;
-				WindowNode* win = Mamuna_HashmapIntGetElement(windows, ev.xfocus.window);
+				WindowNode* win = MA_HashmapIntGetElement(windows, ev.xfocus.window);
 				win->winIsActive = false;
 				XUnsetICFocus(xic);
 				XSetICValues(xic, XNFocusWindow, NULL, NULL);
@@ -1393,7 +1394,7 @@ void Mamuna_PollEvents(){
 					}
 				} 
 
-				WindowNode* win = Mamuna_HashmapIntGetElement(windows, ev.xkey.window);
+				WindowNode* win = MA_HashmapIntGetElement(windows, ev.xkey.window);
 				if(win){
 					win->keys[ev.xkey.keycode] = true;	
 				}
@@ -1402,7 +1403,7 @@ void Mamuna_PollEvents(){
 			{
 				globKeys[ev.xkey.keycode] = false;
 				character = 0;
-				WindowNode* win = Mamuna_HashmapIntGetElement(windows, ev.xkey.window);
+				WindowNode* win = MA_HashmapIntGetElement(windows, ev.xkey.window);
 				if(win){
 					win->keys[ev.xkey.keycode] = false;
 				}
@@ -1421,7 +1422,7 @@ void Mamuna_PollEvents(){
 			{
 				xR = ev.xmotion.x_root;
 				yR = ev.xmotion.y_root;
-				WindowNode* node = Mamuna_HashmapIntGetElement(windows, ev.xmotion.window);
+				WindowNode* node = MA_HashmapIntGetElement(windows, ev.xmotion.window);
 				if(node){
 					node->x = ev.xmotion.x;
 					node->y = ev.xmotion.y;
@@ -1436,7 +1437,7 @@ void Mamuna_PollEvents(){
 void Mamuna_WindowSwapBuffers(Mamuna_Window* window){
 	if(!window || !disp || !windows) return;
 
-	WindowNode* node = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* node = MA_HashmapIntGetElement(windows, window->index);
 	if(!node) return;
 	
 	//glFinish();
@@ -1451,19 +1452,17 @@ bool Mamuna_IsRunning(){
 
 bool Mamuna_WindowShouldClose(Mamuna_Window* window){
 	if(!window || !disp || !windows) return true;
-
-	WindowNode* node = Mamuna_HashmapIntGetElement(windows, window->index);
-	if(node){
-		return node->winShouldClose;
+	WindowNode* node = MA_HashmapIntGetElement(windows, window->index);
+	if(!node){ 
+		return true;
 	}
-
-	return true;
+	return node->winShouldClose;
 }
 
 bool Mamuna_WindowIsActive(Mamuna_Window* window){
 	if(!window || !disp || !windows) return false;
 
-	WindowNode* node = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* node = MA_HashmapIntGetElement(windows, window->index);
 	if(node){
 		return node->winIsActive;
 	}
@@ -1474,7 +1473,7 @@ bool Mamuna_WindowIsActive(Mamuna_Window* window){
 void Mamuna_WindowGetSize(Mamuna_Window* window, int* width, int* height){
 	if(!window || !disp || !windows) return;
 	
-	WindowNode* node = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* node = MA_HashmapIntGetElement(windows, window->index);
 	XWindowAttributes attr;
 	XGetWindowAttributes(disp, node->win, &attr);
 	if(width)
@@ -1494,7 +1493,7 @@ GLADapiproc Mamuna_GetProcAddress(const char* name){
 
 Mamuna_Context* Mamuna_CreateContext(Mamuna_Window* window){
 	if(!window || !disp || !windows) return NULL;
-	WindowNode* win = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* win = MA_HashmapIntGetElement(windows, window->index);
 	if(!win) return NULL;
 	Mamuna_Context* con = calloc(1, sizeof(Mamuna_Context));
 	con->glCon = glXCreateContextAttribsARB(disp, win->fbConf, 0, True, contextCreationHint);
@@ -1511,7 +1510,7 @@ void Mamuna_DestroyContext(Mamuna_Context* context){
 MAMUNA_ENUM Mamuna_MakeCurrent(Mamuna_Window* window, Mamuna_Context* context){
 	if(!window || !context || !disp || !windows) return MAMUNA_ERROR;
 
-	WindowNode* win = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* win = MA_HashmapIntGetElement(windows, window->index);
 	if(!win) return MAMUNA_IS_NOT_EXIST;
 
 	if(!glXMakeCurrent(disp, win->glWin, context->glCon)){
@@ -1528,7 +1527,7 @@ const bool* Mamuna_GetGlobalKeyboardState(){
 
 const bool* Mamuna_GetKeyboardState(Mamuna_Window* window){
 	if(!disp || !windows || !window) return NULL;
-	WindowNode* win = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* win = MA_HashmapIntGetElement(windows, window->index);
 	if(!win) return NULL;
 	return win->keys;
 }
@@ -1546,7 +1545,7 @@ uint64_t Mamuna_GetPerformanceCounter(){
 void Mamuna_SetSwapInterval(Mamuna_Window* window, int mode){
 	if(!disp || !window || !windows) return;
 	
-	WindowNode* node = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* node = MA_HashmapIntGetElement(windows, window->index);
 	if(!node) return;
 
 	glXSwapIntervalEXT(disp, node->glWin, mode);
@@ -1566,7 +1565,7 @@ Mamuna_Button Mamuna_GetGlobalMouseState(int* x, int* y, int* Vscroll){
 
 Mamuna_Button Mamuna_GetMouseState(Mamuna_Window* window, int* x, int* y, int* Vscroll){
 	if(!window || !windows || !disp) return butt;
-	WindowNode* node = Mamuna_HashmapIntGetElement(windows, window->index);
+	WindowNode* node = MA_HashmapIntGetElement(windows, window->index);
 	if(!node) return butt;
 	if(x) *x = node->x;
 	if(y) *y = node->y;

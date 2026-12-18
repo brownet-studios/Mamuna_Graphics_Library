@@ -2,8 +2,10 @@
 
 
 #include <Mamuna.h>
+#include <Mamuna_Array.h>
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 typedef struct DRAWCOMMAND {
@@ -24,8 +26,8 @@ typedef struct Mamuna_Buffer {
 
 typedef struct Mamuna_Shader {
 	GLuint shader;
-	Mamuna_Hashmap* ssbos;
-	Mamuna_Hashmap* ubos;
+	MA_Hashmap* ssbos;
+	MA_Hashmap* ubos;
 } Mamuna_Shader;
 
 typedef struct Mamuna_Texture {
@@ -634,13 +636,9 @@ Mamuna_Renderer* Mamuna_CreateRenderer(Mamuna_Window* window){
 		free(renderer);
 		return NULL;
 	};
-	printf("MakeCurrent\n");
-
 	if(!gladLoadGL(Mamuna_GetProcAddress)){
 		return NULL;
 	}
-	printf("loaded\n");
-
 	renderer->flags = GL_MAP_READ_BIT | GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
 	glCreateBuffers(1, &renderer->RIBO);
 	glNamedBufferStorage(renderer->RIBO, sizeof(DRAWCOMMAND) * 10, NULL, renderer->flags);
@@ -802,14 +800,14 @@ void Mamuna_FlushRenderer(Mamuna_Renderer* renderer){
 		glUseProgram(renderer->currentShader->shader);
 		{
 			size_t count;
-			Mamuna_Buffer** tmp = Mamuna_HashmapGetAll(renderer->currentShader->ssbos, &count);
+			Mamuna_Buffer** tmp = MA_HashmapGetAll(renderer->currentShader->ssbos, &count);
 			for(size_t i = 0; i < count; ++i){
 				glBindBufferBase(GL_SHADER_STORAGE_BUFFER, i, tmp[i]->buffer);
 			}
 		}
 		{
 			size_t count;
-			Mamuna_Buffer** tmp = Mamuna_HashmapGetAll(renderer->currentShader->ubos, &count);
+			Mamuna_Buffer** tmp = MA_HashmapGetAll(renderer->currentShader->ubos, &count);
 			for(size_t i = 0; i < count; ++i){
 				glBindBufferBase(GL_UNIFORM_BUFFER, i, tmp[i]->buffer);
 			}
@@ -889,7 +887,7 @@ void Mamuna_ClearRenderer(Mamuna_Renderer* renderer, uint8_t r, uint8_t g, uint8
 			GL_STENCIL_BUFFER_BIT);
 }
 
-void Mamuna_RenderPresent(Mamuna_Renderer* renderer, Mamuna_Window* window){
+void Mamuna_RenderPresent(Mamuna_Renderer* renderer){
 	if(!renderer) return;
 	Mamuna_FlushRenderer(renderer);
 
@@ -905,8 +903,6 @@ void Mamuna_RenderPresent(Mamuna_Renderer* renderer, Mamuna_Window* window){
 			);
 
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
-	Mamuna_WindowSwapBuffers(window);
 
 	GLenum err;
 	while ((err = glGetError()) != GL_NO_ERROR) {
@@ -1006,7 +1002,7 @@ Mamuna_Shader* Mamuna_CreateShader(Mamuna_Renderer* renderer, const char* format
 	size_t count = 0;
 	size_t len = strlen(format);
 
-	Mamuna_Vector* vector = Mamuna_CreateVector(sizeof(GLuint), 3);
+	MA_Vector* vector = MA_CreateVector(sizeof(GLuint), 3);
 	for(size_t i = 0; i < len; ++i){
 		if(format[i] == ' ') ++i;
 		if(format[i++] == '%') ++count;
@@ -1016,25 +1012,25 @@ Mamuna_Shader* Mamuna_CreateShader(Mamuna_Renderer* renderer, const char* format
 			case 'V':
 			{
 				GLuint shader = glCreateShader(GL_VERTEX_SHADER);
-				Mamuna_VectorPushBack(vector, &shader);
+				MA_VectorPushBack(vector, &shader);
 			} break;
 			case 'f':
 			case 'F':
 			{
 				GLuint shader = glCreateShader(GL_FRAGMENT_SHADER);
-				Mamuna_VectorPushBack(vector, &shader);
+				MA_VectorPushBack(vector, &shader);
 			} break;
 			case 'g':
 			case 'G':
 			{
 				GLuint shader = glCreateShader(GL_GEOMETRY_SHADER);
-				Mamuna_VectorPushBack(vector, &shader);
+				MA_VectorPushBack(vector, &shader);
 			} break;
 			case 'c':
 			case 'C':
 			{
 				GLuint shader = glCreateShader(GL_COMPUTE_SHADER);
-				Mamuna_VectorPushBack(vector, &shader);
+				MA_VectorPushBack(vector, &shader);
 			} break;
 			case 't':
 			case 'T':
@@ -1045,13 +1041,13 @@ Mamuna_Shader* Mamuna_CreateShader(Mamuna_Renderer* renderer, const char* format
 					case 'C':
 					{
 						GLuint shader = glCreateShader(GL_TESS_CONTROL_SHADER);
-						Mamuna_VectorPushBack(vector, &shader);
+						MA_VectorPushBack(vector, &shader);
 					} break;
 					case 'e':
 					case 'E':
 					{
 						GLuint shader = glCreateShader(GL_TESS_EVALUATION_SHADER);
-						Mamuna_VectorPushBack(vector, &shader);
+						MA_VectorPushBack(vector, &shader);
 					} break;
 					default:
 					{
@@ -1068,7 +1064,7 @@ Mamuna_Shader* Mamuna_CreateShader(Mamuna_Renderer* renderer, const char* format
 	}
 
 	size_t countVector;
-	GLuint* shaders = Mamuna_DestroyVector(vector, &countVector);
+	GLuint* shaders = MA_DestroyVector(vector, &countVector);
 	
 	va_list sources;
 	va_start(sources, format);
@@ -1099,8 +1095,8 @@ Mamuna_Shader* Mamuna_CreateShader(Mamuna_Renderer* renderer, const char* format
 
 	Mamuna_Shader* shader = calloc(1, sizeof(Mamuna_Shader));
 	shader->shader = program;
-	shader->ssbos = Mamuna_CreateHashmap(sizeof(Mamuna_Buffer*), 5);
-	shader->ubos = Mamuna_CreateHashmap(sizeof(Mamuna_Buffer*), 5);
+	shader->ssbos = MA_CreateHashmap(sizeof(Mamuna_Buffer*), 5);
+	shader->ubos = MA_CreateHashmap(sizeof(Mamuna_Buffer*), 5);
 
 	return shader;
 }
@@ -1108,8 +1104,8 @@ Mamuna_Shader* Mamuna_CreateShader(Mamuna_Renderer* renderer, const char* format
 void Mamuna_DestroyShader(Mamuna_Shader* shader){
 	if(!shader) return;
 	size_t count;
-	free(Mamuna_DestroyHashmap(shader->ssbos, &count));
-	free(Mamuna_DestroyHashmap(shader->ubos, &count));
+	free(MA_DestroyHashmap(shader->ssbos, &count));
+	free(MA_DestroyHashmap(shader->ubos, &count));
 
 	glDeleteProgram(shader->shader);
 	free(shader);
@@ -1151,19 +1147,19 @@ void Mamuna_ShaderAttachBuffer(Mamuna_Shader* shader, Mamuna_Buffer** buffer, co
 		{
 			GLint max;
 			glGetIntegerv(GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS, &max);
-			if(Mamuna_HashmapGetCount(shader->ssbos) >= max) break;
+			if(MA_HashmapGetCount(shader->ssbos) >= max) break;
 
-			glShaderStorageBlockBinding(shader->shader, index, Mamuna_HashmapGetCount(shader->ssbos));
-			Mamuna_HashmapAddElement(shader->ssbos, nameBuffer, buffer);
+			glShaderStorageBlockBinding(shader->shader, index, MA_HashmapGetCount(shader->ssbos));
+			MA_HashmapAddElement(shader->ssbos, nameBuffer, buffer);
 		} break;
 		case MAMUNA_BUFFER_UBO:
 		{
 			GLint max;
 			glGetIntegerv(GL_MAX_UNIFORM_BUFFER_BINDINGS, &max);
-			if(Mamuna_HashmapGetCount(shader->ubos) >= max) break;
+			if(MA_HashmapGetCount(shader->ubos) >= max) break;
 
-			glUniformBlockBinding(shader->shader, index, Mamuna_HashmapGetCount(shader->ubos));
-			Mamuna_HashmapAddElement(shader->ubos, nameBuffer, buffer);
+			glUniformBlockBinding(shader->shader, index, MA_HashmapGetCount(shader->ubos));
+			MA_HashmapAddElement(shader->ubos, nameBuffer, buffer);
 		} break;
 	}
 
@@ -1177,7 +1173,7 @@ void Mamuna_ShaderDetachBuffer(Mamuna_Renderer* renderer,
 
 	Mamuna_SyncGPU(renderer);
 
-	Mamuna_Buffer** tmp = Mamuna_HashmapRemoveElement(type == MAMUNA_BUFFER_SSBO ? shader->ssbos :
+	Mamuna_Buffer** tmp = MA_HashmapRemoveElement(type == MAMUNA_BUFFER_SSBO ? shader->ssbos :
 			type == MAMUNA_BUFFER_UBO ? shader->ubos : NULL, nameBuffer);
 	if(!tmp) return;
 
@@ -1674,14 +1670,14 @@ void Mamuna_DispatchCompute(Mamuna_Renderer* renderer, uint32_t num_Gr_x, uint32
 		glUseProgram(renderer->currentShader->shader);
 		{
 			size_t count;
-			Mamuna_Buffer** tmp = Mamuna_HashmapGetAll(renderer->currentShader->ssbos, &count);
+			Mamuna_Buffer** tmp = MA_HashmapGetAll(renderer->currentShader->ssbos, &count);
 			for(size_t i = 0; i < count; ++i){
 				glBindBufferBase(GL_SHADER_STORAGE_BUFFER, i, tmp[i]->buffer);
 			}
 		}
 		{
 			size_t count;
-			Mamuna_Buffer** tmp = Mamuna_HashmapGetAll(renderer->currentShader->ubos, &count);
+			Mamuna_Buffer** tmp = MA_HashmapGetAll(renderer->currentShader->ubos, &count);
 			for(size_t i = 0; i < count; ++i){
 				glBindBufferBase(GL_UNIFORM_BUFFER, i, tmp[i]->buffer);
 			}

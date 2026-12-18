@@ -1,18 +1,19 @@
-#include <Mamuna.h>
+#include <Mamuna_Array.h>
 #include <string.h>
+#include <stdlib.h>
 
-typedef struct Mamuna_Vector {
+typedef struct MA_Vector {
 	size_t capacity;
 	size_t count;
 	size_t countToIncrease;
 	size_t bytesPerElement;
 	void* data;
-} Mamuna_Vector;
+} MA_Vector;
 
-Mamuna_Vector* Mamuna_VectorCreate(size_t bytesPerElement, size_t countToIncrease){
-	Mamuna_Vector* vector = malloc(sizeof(Mamuna_Vector));
+MA_Vector* MA_CreateVector(size_t bytesPerElement, size_t countToIncrease){
+	MA_Vector* vector = malloc(sizeof(MA_Vector));
 
-	vector->data = calloc(10, bytesPerElement);
+	vector->data = calloc(countToIncrease, bytesPerElement);
 	vector->capacity = countToIncrease;
 	vector->count = 0;
 	vector->countToIncrease = countToIncrease;
@@ -21,7 +22,7 @@ Mamuna_Vector* Mamuna_VectorCreate(size_t bytesPerElement, size_t countToIncreas
 	return vector;
 }
 
-void* Mamuna_VectorDestroy(Mamuna_Vector* vector, size_t* count){
+void* MA_DestroyVector(MA_Vector* vector, size_t* count){
 	if(!vector || !count) return NULL;
 	*count = vector->count;
 	void* tmp = vector->data;
@@ -29,13 +30,13 @@ void* Mamuna_VectorDestroy(Mamuna_Vector* vector, size_t* count){
 	return tmp;
 }
 
-void* Mamuna_VectorGetAll(Mamuna_Vector* vector, size_t* count){
+void* MA_VectorGetAll(MA_Vector* vector, size_t* count){
 	if(!vector || !count) return NULL;
 	*count = vector->count;
 	return vector->data;
 }
 
-void Mamuna_VectorRealloc(Mamuna_Vector* vector, size_t nc){
+void MA_VectorRealloc(MA_Vector* vector, size_t nc){
 	if(!vector) return;
 
 	void* tmp = calloc(nc, vector->bytesPerElement);
@@ -50,20 +51,20 @@ void Mamuna_VectorRealloc(Mamuna_Vector* vector, size_t nc){
 	vector->capacity = nc;
 }
 
-void Mamuna_VectorPushBack(Mamuna_Vector* vector, void* element){
+void MA_VectorPushBack(MA_Vector* vector, void* element){
 	if(!vector || !element) return;
 	if(vector->count + 1 >= vector->capacity){
-		Mamuna_VectorRealloc(vector, vector->capacity + vector->countToIncrease);
+		MA_VectorRealloc(vector, vector->capacity + vector->countToIncrease);
 	}
 	if(vector->capacity > vector->countToIncrease * 2 && vector->count <= (vector->capacity - vector->countToIncrease * 2)){
-		Mamuna_VectorRealloc(vector, vector->capacity - vector->countToIncrease);
+		MA_VectorRealloc(vector, vector->capacity - vector->countToIncrease);
 	}
 
 	memcpy(vector->data + (vector->count++ * vector->bytesPerElement),
 			element, vector->bytesPerElement);
 }
 
-void* Mamuna_VectorPopBack(Mamuna_Vector* vector){
+void* MA_VectorPopBack(MA_Vector* vector){
 	if(!vector || vector->count == 0) return NULL;
 
 
@@ -74,20 +75,20 @@ void* Mamuna_VectorPopBack(Mamuna_Vector* vector){
 			vector->bytesPerElement);
 
 	if(vector->capacity > vector->countToIncrease * 2 && vector->count <= (vector->capacity - vector->countToIncrease * 2)){
-		Mamuna_VectorRealloc(vector, vector->capacity - vector->countToIncrease);
+		MA_VectorRealloc(vector, vector->capacity - vector->countToIncrease);
 	}
 
 	return tmp;
 }
 
-void Mamuna_VectorPushFront(Mamuna_Vector* vector, void* element){
+void MA_VectorPushFront(MA_Vector* vector, void* element){
 	if(!vector || !element) return;
 
 	if(vector->count + 1 >= vector->capacity){
-		Mamuna_VectorRealloc(vector, vector->capacity + vector->countToIncrease);
+		MA_VectorRealloc(vector, vector->capacity + vector->countToIncrease);
 	}
 	if(vector->capacity > vector->countToIncrease * 2 && vector->count <= (vector->capacity - vector->countToIncrease * 2)){
-		Mamuna_VectorRealloc(vector, vector->capacity - vector->countToIncrease);
+		MA_VectorRealloc(vector, vector->capacity - vector->countToIncrease);
 	}
 	
 	for(size_t i = vector->count; i > 0; --i){
@@ -101,7 +102,7 @@ void Mamuna_VectorPushFront(Mamuna_Vector* vector, void* element){
 	++vector->count;
 }
 
-void* Mamuna_VectorPopFront(Mamuna_Vector* vector){
+void* MA_VectorPopFront(MA_Vector* vector){
 	if(!vector || vector->count == 0) return NULL;
 
 	void* tmp = malloc(vector->bytesPerElement);
@@ -114,20 +115,21 @@ void* Mamuna_VectorPopFront(Mamuna_Vector* vector){
 	--vector->count;
 
 	if(vector->capacity > vector->countToIncrease * 2 && vector->count <= (vector->capacity - vector->countToIncrease * 2)){
-		Mamuna_VectorRealloc(vector, vector->capacity - vector->countToIncrease);
+		MA_VectorRealloc(vector, vector->capacity - vector->countToIncrease);
 	}
 
 	return tmp;
 }
 
-void* Mamuna_VectorFront(Mamuna_Vector* vector){
+void* MA_VectorFront(MA_Vector* vector){
 	return vector->data;
 }
 
-void* Mamuna_VectorBack(Mamuna_Vector* vector){
+void* MA_VectorBack(MA_Vector* vector){
 	return vector->data + ((vector->count - 1) * vector->bytesPerElement);
 }
 
-size_t Mamuna_VectorGetCount(Mamuna_Vector* vector){
+size_t MA_VectorGetCount(MA_Vector* vector){
+	if(!vector) return 0;
 	return vector->count;
 }

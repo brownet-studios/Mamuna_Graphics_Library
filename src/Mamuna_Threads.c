@@ -1,4 +1,10 @@
 #include <Mamuna_Threads.h>
+#include <Mamuna_Array.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include <threads.h>
 
 static bool waitLoop = true;
 static bool init = false;
@@ -7,7 +13,7 @@ static uint8_t* threadsID = NULL;
 static thrd_t* threads = NULL;
 static mtx_t mutex;
 
-static Mamuna_Vector* vectorWorks = NULL;
+static MA_Vector* vectorWorks = NULL;
 static WORK* accepted = NULL;
 
 int wait_loop(void* arg){
@@ -38,7 +44,7 @@ int wait_loop(void* arg){
 
 		if(!accepted[id].count){
 			mtx_lock(&mutex);
-			WORK* tmp = Mamuna_VectorPopFront(vectorWorks);
+			WORK* tmp = MA_VectorPopFront(vectorWorks);
 			if(tmp){
 				memcpy(accepted + id, tmp, sizeof(WORK));
 				free(tmp);
@@ -47,8 +53,9 @@ int wait_loop(void* arg){
 		}
 
 		//printf("%u\n", *((uint8_t*)arg));
-
-		thrd_yield();
+		do {
+			thrd_yield();
+		} while(!MA_VectorGetCount(vectorWorks));
 	}
 
 	thrd_exit(0);
@@ -62,7 +69,7 @@ bool MT_Init(uint8_t Threads){
 		return false;
 	}
 	
-	vectorWorks = Mamuna_CreateVector(sizeof(WORK), Threads * 10);
+	vectorWorks = MA_CreateVector(sizeof(WORK), Threads * 10);
 	if(!vectorWorks){
 		printf("ERROR THREADS: INIT: 0x21\n");
 		return false;
@@ -70,7 +77,7 @@ bool MT_Init(uint8_t Threads){
 	accepted = calloc(Threads, sizeof(WORK));
 	if(!accepted){
 		size_t count;
-		free(Mamuna_DestroyVector(vectorWorks, &count));
+		free(MA_DestroyVector(vectorWorks, &count));
 		printf("ERROR THREADS: INIT: 0x22\n");
 		return false;
 	}
@@ -81,7 +88,7 @@ bool MT_Init(uint8_t Threads){
 	if(!threads){
 		free(accepted);
 		size_t count;
-		free(Mamuna_DestroyVector(vectorWorks, &count));
+		free(MA_DestroyVector(vectorWorks, &count));
 		printf("ERROR THREADS: INIT: 0x2\n");
 		return false;
 	}
@@ -90,7 +97,7 @@ bool MT_Init(uint8_t Threads){
 	if(!threadsID){
 		free(accepted);
 		size_t count;
-		free(Mamuna_DestroyVector(vectorWorks, &count));
+		free(MA_DestroyVector(vectorWorks, &count));
 
 		free(threads);
 		threads = NULL;
@@ -117,7 +124,7 @@ bool MT_Init(uint8_t Threads){
 		}
 		free(accepted);
 		size_t count;
-		free(Mamuna_DestroyVector(vectorWorks, &count));
+		free(MA_DestroyVector(vectorWorks, &count));
 
 		free(threads);
 		threads = NULL;
@@ -143,7 +150,7 @@ void MT_Quit(){
 	
 	if(vectorWorks){
 		size_t count;
-		WORK* tmp = Mamuna_DestroyVector(vectorWorks, &count);
+		WORK* tmp = MA_DestroyVector(vectorWorks, &count);
 		free(tmp);
 	}
 
@@ -163,7 +170,7 @@ void MT_AddWorks(size_t count, WORK* works){
 		tmp[i].arg = calloc(1 , works[i].bytesArg);
 		memcpy(tmp[i].arg, works[i].arg, works[i].bytesArg);	
 		memcpy(tmp[i].work, works[i].work, sizeof(workFunction) * works[i].count);
-		Mamuna_VectorPushBack(vectorWorks, &tmp[i]);
+		MA_VectorPushBack(vectorWorks, &tmp[i]);
 	}
 
 	free(tmp);
