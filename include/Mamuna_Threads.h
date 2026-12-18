@@ -1,6 +1,10 @@
 #ifndef MAMUNA_THREADS_H
 #define MAMUNA_THREADS_H
 
+#include <stddef.h>
+#include <stdbool.h>
+#include <stdint.h>
+
 typedef void (*workFunction)(void*);
 
 typedef struct WORK {

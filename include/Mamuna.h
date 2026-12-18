@@ -541,10 +541,7 @@ typedef struct Mamuna_Image Mamuna_Image;
 
 typedef struct Mamuna_Font Mamuna_Font;
 
-typedef struct Mamuna_Hashmap Mamuna_Hashmap;
-typedef struct Mamuna_Hashmap_Int Mamuna_Hashmap_Int;
 
-typedef struct Mamuna_Vector Mamuna_Vector;
 
 bool Mamuna_Init(); //Library Initialization
 void Mamuna_Quit(); //Library Deinitialization
@@ -601,7 +598,7 @@ void Mamuna_ClearRenderer(Mamuna_Renderer* renderer, uint8_t r,
 		uint8_t g, uint8_t b, uint8_t a); //This clears the renderer for a given color (0–255);
 						  //Therefore, it automatically uses a flush at the beginning
 
-void Mamuna_RenderPresent(Mamuna_Renderer* renderer, Mamuna_Window* window); //Update the screen with any rendering performed since the previous call.;
+void Mamuna_RenderPresent(Mamuna_Renderer* renderer); //Update the screen with any rendering performed since the previous call.;
 						  //Therefore, it automatically uses a flush at the beginning
 void Mamuna_SetVAO(Mamuna_Renderer* renderer, Mamuna_VAO* vao);
 
@@ -711,48 +708,5 @@ int Mamuna_GetImageChannels(Mamuna_Image* image);
 //This returns pixels from image
 unsigned char* Mamuna_GetImagePixels(Mamuna_Image* image);
 
-//This creates hashmap; example A scene must contain objects that you can reference by their IDs.
-//countToIncrease by how much should it increase
-Mamuna_Hashmap* Mamuna_CreateHashmap(size_t bytesPerElement, size_t countToIncrease);
-//This destroys hashmap; returns a array of your objects and count; You have to handle their destruction
-void* Mamuna_DestroyHashmap(Mamuna_Hashmap* hashmap, size_t* count);
-//This returns array of your elements in hashmap and count
-void* Mamuna_HashmapGetAll(Mamuna_Hashmap* hashmap, size_t* count);
-//This adds your element to hashmap
-void Mamuna_HashmapAddElement(Mamuna_Hashmap* hashmap, const char* id, void* element);
-//This removes your element with specified id from hashmap; You have to handle destroying it
-void* Mamuna_HashmapRemoveElement(Mamuna_Hashmap* hashmap, const char* id);
-//This returns your element with specified id
-void* Mamuna_HashmapGetElement(Mamuna_Hashmap* hashmap, const char* id);
-//This returns count of elements in hashmap
-size_t Mamuna_HashmapGetCount(Mamuna_Hashmap* hashmap);
 
-Mamuna_Hashmap_Int* Mamuna_CreateHashmapInt(size_t bytesPerElement, size_t countToIncrease);
-void* Mamuna_DestroyHashmapInt(Mamuna_Hashmap_Int* hashmap, size_t* count);
-void* Mamuna_HashmapIntGetAll(Mamuna_Hashmap_Int* hashmap, size_t* count);
-void Mamuna_HashmapIntAddElement(Mamuna_Hashmap_Int* hashmap, size_t id, void* element);
-void* Mamuna_HashmapIntRemoveElement(Mamuna_Hashmap_Int* hashmap, size_t id);
-void* Mamuna_HashmapIntGetElement(Mamuna_Hashmap_Int* hashmap, size_t id);
-size_t Mamuna_HashmapIntGetCount(Mamuna_Hashmap_Int* hashmap);
-
-//This creates vector; countToIncrease by how much should it increase
-Mamuna_Vector* Mamuna_CreateVector(size_t bytesPerElement, size_t countToIncrease);
-//This destroys vector; returns a array of your objects and count; You have to handle their destruction
-void* Mamuna_DestroyVector(Mamuna_Vector* vector, size_t* count);
-//This returns array of your elements in vector and count
-void* Mamuna_VectorGetAll(Mamuna_Vector* vector, size_t* count);
-//This adds your element to end of array
-void Mamuna_VectorPushBack(Mamuna_Vector* vector, void* element);
-//This removes and returns element from end of array
-void* Mamuna_VectorPopBack(Mamuna_Vector* vector);
-//This adds your element to start of array
-void Mamuna_VectorPushFront(Mamuna_Vector* vector, void* element);
-//This removes and returns element from start of array
-void* Mamuna_VectorPopFront(Mamuna_Vector* vector);
-//This return pointer to front of array
-void* Mamuna_VectorFront(Mamuna_Vector* vector);
-//This return pointer to back of array
-void* Mamuna_VectorBack(Mamuna_Vector* vector);
-//This returns count of elements in vector
-size_t Mamuna_VectorGetCount(Mamuna_Vector* vector);
 #endif
