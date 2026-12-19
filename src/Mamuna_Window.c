@@ -107,6 +107,7 @@ typedef BOOL (WINAPI * PFNWGLDELETECONTEXTPROC) (HGLRC oldContext);
 typedef BOOL (WINAPI * PFNWGLCHOOSEPIXELFORMATARBPROC) (HDC hdc, const int *piAttribIList, const FLOAT *pfAttribFList, UINT nMaxFormats, int *piFormats, UINT *nNumFormats);
 typedef BOOL (WINAPI * PFNWGLMAKECURRENTPROC) (HDC hDc, HGLRC newContext);
 typedef BOOL (WINAPI * PFNWGLSWAPINTERVALEXTPROC) (int interval);
+typedef BOOL (WINAPI * PFNWGLGETPIXELFORMATATTRIBIVARBPROC) (HDC hdc, int iPixelFormat, int iLayerPlane, UINT nAttributes, const int *piAttributes, int *piValues);
 
 
 
@@ -132,6 +133,7 @@ static PFNWGLGETPROCADDRESSPROC p_wglGetProcAddress = NULL;
 static PFNWGLCHOOSEPIXELFORMATARBPROC p_wglChoosePixelFormatARB = NULL;
 static PFNWGLMAKECURRENTPROC p_wglMakeCurrent = NULL;
 static PFNWGLSWAPINTERVALEXTPROC p_wglSwapIntervalEXT = NULL;
+static PFNWGLGETPIXELFORMATATTRIBIVARBPROC p_wglGetPixelFormatAttribivARB = NULL;
 
 static bool init = false;
 
@@ -318,17 +320,12 @@ LRESULT WINAPI WndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam){
 }
 
 void Mamuna_SetCreationHint(MAMUNA_ENUM hint, int value){
-	int index = hint - MAMUNA_WIN_STEREO_HINT + 15;
+	int index = (hint - MAMUNA_WIN_STEREO_HINT) * 2 + 15;
 	if(index < 0 && hint <= MAMUNA_WIN_TRANSPARENT_ALPHA_VALUE_HINT) return;
-	if((index & 1) == 0){
-		++index;
-	}
-	int cIndex = hint - MAMUNA_CONTEXT_GL_MAJOR_VERSION_HINT + 1;
+
+	int cIndex = (hint - MAMUNA_CONTEXT_GL_MAJOR_VERSION_HINT) * 2 + 1;
 	if(cIndex < 0 && hint >= MAMUNA_CONTEXT_GL_MAJOR_VERSION_HINT &&
 			hint <= MAMUNA_CONTEXT_GL_FLAGS_HINT) return;
-	if((cIndex & 1) == 0){
-		++cIndex;
-	}
 	switch(hint){
 		case MAMUNA_WIN_STEREO_HINT:
 		case MAMUNA_WIN_SAMPLE_BUFFERS_HINT:
@@ -477,6 +474,16 @@ bool Mamuna_Init(){
 
 	p_wglSwapIntervalEXT = (PFNWGLSWAPINTERVALEXTPROC)p_wglGetProcAddress("wglSwapIntervalEXT");
 	if(!p_wglSwapIntervalEXT){
+		init = true;
+		DestroyWindow(tmp);
+		Mamuna_Quit();
+		printf("Failed to load wglSwapIntervalEXT\n");
+		return false;
+	}
+
+	p_wglGetPixelFormatAttribivARB = (PFNWGLGETPIXELFORMATATTRIBIVARBPROC)
+		p_wglGetProcAddress("wglGetPixelFormatAttribivARB");
+	if(!p_wglGetPixelFormatAttribivARB){
 		init = true;
 		DestroyWindow(tmp);
 		Mamuna_Quit();
@@ -642,6 +649,22 @@ void Mamuna_WindowGetSize(Mamuna_Window* window, int* width, int* height){
 
 	if(width) *width = tmp.right - tmp.left;
 	if(height) *height = tmp.bottom - tmp.top;
+}
+
+int Mamuna_WindowGetSamples(Mamuna_Window* window){
+	if(!init || !window) return -1;
+
+	WindowNode* node = MA_HashmapIntGetElement(windows, window->index);
+	if(!node) return -1;
+
+	HDC hdc = GetDC(node->win);
+	int pixel = GetPixelFormat(hdc);
+
+	int samples = 0;
+	int attribs = WGL_SAMPLES_ARB;
+	p_wglGetPixelFormatAttribivARB(hdc, pixel, 0, 1, &attribs, &samples);	
+	
+	return samples;
 }
 
 void Mamuna_PollEvents(){
@@ -930,6 +953,8 @@ typedef void (* PFNGLXSELECTEVENTPROC) (Display *dpy, GLXDrawable draw, unsigned
 typedef void (* PFNGLXGETSELECTEDEVENTPROC) (Display *dpy, GLXDrawable draw, unsigned long *event_mask);
 typedef __GLXextFuncPtr (* PFNGLXGETPROCADDRESSPROC) (const GLubyte *procName);
 
+typedef int (* PFNGLXGETFBCONFIGATTRIBPROC) (Display *dpy, GLXFBConfig config, int attribute, int *value);
+
 typedef void (* PFNGLXSWAPINTERVALEXTPROC)(Display*, GLXDrawable, int);
 
 typedef GLXContext (*glXCreateContextAttribsARBProc)(Display*, GLXFBConfig, GLXContext, Bool, const int*);
@@ -939,6 +964,7 @@ typedef void (*glXWaitGLProc)(void);
 typedef void (*glXDestroyContextProc)(Display*, GLXContext);
 typedef bool (*glXMakeCurrentProc)(Display*, GLXDrawable, GLXContext);
 typedef bool (*glXQueryVersionProc)(Display*, int*, int*);
+
 
 typedef struct Mamuna_Context {
 	GLXContext glCon;
@@ -1013,6 +1039,7 @@ static glXSwapBuffersProc glXSwapBuffers = NULL;
 static glXDestroyContextProc glXDestroyContext = NULL;
 static glXMakeCurrentProc glXMakeCurrent = NULL;
 static glXQueryVersionProc glXQueryVersion = NULL;
+static PFNGLXGETFBCONFIGATTRIBPROC glXGetFBConfigAttrib = NULL;
 
 bool Mamuna_Init(){
 	disp = XOpenDisplay(NULL);
@@ -1046,6 +1073,9 @@ bool Mamuna_Init(){
 
 	glXDestroyWindow = (PFNGLXDESTROYWINDOWPROC)dlsym(dynGLX, "glXDestroyWindow");
 	if(!glXDestroyWindow) return false;
+
+	glXGetFBConfigAttrib = (PFNGLXGETFBCONFIGATTRIBPROC)dlsym(dynGLX, "glXGetFBConfigAttrib");
+	if(!glXGetFBConfigAttrib) return false;
 
 	glXCreateContextAttribsARB = (glXCreateContextAttribsARBProc)
 		glXGetProcAddress((const GLubyte*)"glXCreateContextAttribsARB");
@@ -1138,14 +1168,8 @@ int Mamuna_EnumGLX(MAMUNA_ENUM en){
 }
 
 void Mamuna_SetCreationHint(MAMUNA_ENUM hint, int value){
-	int index = hint - MAMUNA_WIN_DEPTH_BUFFER_SIZE_HINT + 13;
-	if((index & 1) == 0){
-		++index;
-	}
-	int cIndex = hint - MAMUNA_CONTEXT_GL_MAJOR_VERSION_HINT + 1;
-	if((cIndex & 1) == 0){
-		++cIndex;
-	}
+	int index = (hint - MAMUNA_WIN_DEPTH_BUFFER_SIZE_HINT) * 2 + 15;
+	int cIndex = (hint - MAMUNA_CONTEXT_GL_MAJOR_VERSION_HINT) * 2 + 1;
 	int glxVal = Mamuna_EnumGLX(value);
 	switch(hint){
 		case MAMUNA_WIN_DEPTH_BUFFER_SIZE_HINT:
@@ -1157,6 +1181,7 @@ void Mamuna_SetCreationHint(MAMUNA_ENUM hint, int value){
 		case MAMUNA_WIN_DEPTH_SIZE_HINT:
 		case MAMUNA_WIN_STENCIL_SIZE_HINT:
 		case MAMUNA_WIN_SAMPLE_BUFFERS_HINT:
+
 		case MAMUNA_WIN_SAMPLES_HINT:
 		case MAMUNA_WIN_TRANSPARENT_RED_VALUE_HINT:
 		case MAMUNA_WIN_TRANSPARENT_GREEN_VALUE_HINT:
@@ -1214,9 +1239,52 @@ Mamuna_Window* Mamuna_CreateWindow(const char* title){
 	if(!fbConf || count <= 0){
 		return NULL;
 	}
+	
+	int query[16] = {GLX_BUFFER_SIZE, GLX_LEVEL, GLX_STEREO,
+		GLX_RED_SIZE, GLX_GREEN_SIZE, GLX_BLUE_SIZE, GLX_ALPHA_SIZE,
+		GLX_DEPTH_SIZE, GLX_STENCIL_SIZE, GLX_SAMPLE_BUFFERS, GLX_SAMPLES,
+		GLX_TRANSPARENT_TYPE, GLX_TRANSPARENT_RED_VALUE, GLX_TRANSPARENT_GREEN_VALUE,
+		GLX_TRANSPARENT_BLUE_VALUE, GLX_TRANSPARENT_ALPHA_VALUE};
+	
+	int index = 0;
+	for(int i = 0; i < count; ++i){
+		bool pair = true;
+		for(size_t j = 0, k = 15; j < 16; ++j, k += 2){
+			if(winCreationHints[k] == GLX_DONT_CARE) continue;
+			int attrib;
+			glXGetFBConfigAttrib(disp, fbConf[i], query[j], &attrib);
+			switch(query[j]){
+				case GLX_BUFFER_SIZE:
+				case GLX_RED_SIZE:
+				case GLX_GREEN_SIZE:
+				case GLX_BLUE_SIZE:
+				case GLX_ALPHA_SIZE:
+				case GLX_DEPTH_SIZE:
+				case GLX_STENCIL_SIZE:
+				case GLX_SAMPLES:
+					if(attrib < winCreationHints[k]){
+						printf("%d %zu %zu %d\n", i, j, k, attrib);
+						pair = false; 
+					}
+					break;
+				default:
+					if(attrib != winCreationHints[k]){
+						printf("%d %zu %zu %d\n", i, j, k, attrib);
+						pair = false;
+					}
+					break;
+			}
 
+			if(!pair) break;
+		}
+		if(pair){
+			index = i;
+			break;
+		}
+	}
+	printf("%d\n", index);
 
-	XVisualInfo* vInfo = glXGetVisualFromFBConfig(disp, fbConf[0]);
+	XVisualInfo* vInfo = glXGetVisualFromFBConfig(disp, fbConf[index]);
 	if(!vInfo) return NULL;
 
 	Window root = XRootWindow(disp, screenID);
@@ -1243,8 +1311,8 @@ Mamuna_Window* Mamuna_CreateWindow(const char* title){
 
 	WindowNode node = {0};
 	node.win = win;
-	node.glWin = glXCreateWindow(disp, fbConf[0], win, NULL);
-	node.fbConf = fbConf[0];
+	node.glWin = glXCreateWindow(disp, fbConf[index], win, NULL);
+	node.fbConf = fbConf[index];
 
 	XMapWindow(disp, win);
 	XEvent ev;
@@ -1440,10 +1508,10 @@ void Mamuna_WindowSwapBuffers(Mamuna_Window* window){
 	WindowNode* node = MA_HashmapIntGetElement(windows, window->index);
 	if(!node) return;
 	
-	//glFinish();
+	glFinish();
 	glXSwapBuffers(disp, node->glWin);
 	XFlush(disp);
-	glFinish();
+	//glFinish();
 }
 
 bool Mamuna_IsRunning(){
@@ -1480,6 +1548,16 @@ void Mamuna_WindowGetSize(Mamuna_Window* window, int* width, int* height){
 		*width = attr.width;
 	if(height)
 		*height = attr.height;
+}
+
+int Mamuna_WindowGetSamples(Mamuna_Window* window){
+	if(!window || !disp || !windows) return -1;
+
+	WindowNode* node = MA_HashmapIntGetElement(windows, window->index);
+	if(!node) return -1;
+	int samples = 0;
+	glXGetFBConfigAttrib(disp, node->fbConf, GLX_SAMPLES, &samples);
+	return samples;
 }
 
 GLADapiproc Mamuna_GetProcAddress(const char* name){
