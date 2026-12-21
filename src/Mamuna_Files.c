@@ -376,7 +376,151 @@ Mamuna_Mesh* Mamuna_LoadMeshes(const char* path, size_t* count){
 	return meshes;
 }
 
-Mamuna_Mesh* Mamuna_LoadMesh(const char* path, const char* id); //if id == '*'
+Mamuna_Mesh* Mamuna_LoadMesh(const char* path, const char* id){
+	if(!path || !id) return NULL;
+	
+	tg3_parse_options opts;
+	tg3_error_stack errors;
+	tg3_model model;
+
+	tg3_parse_options_init(&opts);
+	tg3_error_stack_init(&errors);
+
+	tg3_error_code err = tg3_parse_file(&model, &errors, path, strlen(path), &opts);
+	if(err != TG3_OK){
+		for(uint32_t i = 0; i < errors.count; ++i){
+			printf("[%d]ERR:%d:%s PATH: %s\n", errors.entries[i].severity ,errors.entries[i].code,
+					errors.entries[i].message ? errors.entries[i].message : "(null)",
+					errors.entries[i].json_path ? errors.entries[i].json_path : "(null)");
+		}
+	}
+	if(!model.meshes_count){
+		tg3_model_free(&model);
+		tg3_error_stack_free(&errors);
+		printf("NOT FOUND MESHES IN %s\n", path);
+		return NULL;
+	}
+	uint32_t i;
+	bool isFound = false;
+	for(i = 0; i < model.meshes_count; ++i){
+		if(strcmp(id, model.meshes[i].name.data) == 0){
+			isFound = true;
+			break;
+		}
+	}
+
+	if(!isFound){
+		printf("Not Found %s\n", id);
+		return NULL;
+	}
+
+	Mamuna_Mesh* Mmesh = calloc(1, sizeof(Mamuna_Mesh));
+	const tg3_mesh* mesh = &model.meshes[i];
+	Mmesh->name = calloc(mesh->name.len, sizeof(char));
+	memcpy(Mmesh->name, mesh->name.data, sizeof(char) * mesh->name.len);
+
+	Mmesh->prims = calloc(mesh->primitives_count, sizeof(Mamuna_Primitive));
+	Mmesh->countPrims = mesh->primitives_count;
+	for(uint32_t j = 0; j < mesh->primitives_count; ++j){
+		const tg3_primitive* prim = &mesh->primitives[j];
+		Mmesh->prims[j].attrs = calloc(prim->attributes_count, sizeof(Mamuna_Attribute));
+		Mmesh->prims[j].countAttrs = prim->attributes_count;
+		if(prim->indices != -1){
+			const tg3_accessor* acc = &model.accessors[prim->indices];
+			Mmesh->prims[j].typeIndices = getMamunaCompType(acc->component_type);
+			Mmesh->prims[j].countI = acc->count;
+			Mmesh->prims[j].indices = calloc(acc->count, tg3_component_size(acc->component_type) * 
+					tg3_num_components(acc->type));
+			const tg3_buffer_view* bv = &model.buffer_views[acc->buffer_view];
+			const tg3_buffer* buff = &model.buffers[bv->buffer];
+			const uint8_t* target = buff->data.data + bv->byte_offset + acc->byte_offset;
+			if(bv->byte_stride){
+				for(size_t k = 0; k < acc->count; ++k){
+					memcpy(Mmesh->prims[j].indices + 
+							(k * tg3_component_size(acc->component_type) * 
+							 tg3_num_components(acc->type)),
+							 target + 
+							 (k * bv->byte_stride),
+							 tg3_component_size(acc->component_type) *
+							 tg3_num_components(acc->type));
+				}
+			} else {
+				memcpy(Mmesh->prims[j].indices, target, tg3_component_size(acc->component_type) *
+						tg3_num_components(acc->type) * acc->count);
+			}	
+		}
+
+
+		for(uint32_t k = 0; k < prim->attributes_count; ++k){
+			switch(prim->attributes[k].key.data[0]){
+				case 'P':
+					Mmesh->prims[j].attrs[k].typeAttr = MAMUNA_ATTRIBUTE_POS;
+					break;
+				case 'N':
+					Mmesh->prims[j].attrs[k].typeAttr = MAMUNA_ATTRIBUTE_NORMAL;
+					break;
+				case 'T':
+					switch(prim->attributes[k].key.data[1]){
+						case 'E':
+							Mmesh->prims[j].attrs[k].typeAttr =
+								MAMUNA_ATTRIBUTE_TEXCOORD;
+							Mmesh->prims[j].attrs[k].index = 
+								atoi(prim->attributes[k].key.data + 9);
+							break;
+						case 'A':
+							Mmesh->prims[j].attrs[k].typeAttr = 
+								MAMUNA_ATTRIBUTE_TANGENT;
+							break;
+						default:
+							break;
+					}
+					break;
+				case 'C':
+					Mmesh->prims[j].attrs[k].typeAttr = MAMUNA_ATTRIBUTE_COLOR;
+					Mmesh->prims[j].attrs[k].index = 
+						atoi(prim->attributes[k].key.data + 6);
+					break;
+				case 'J':
+					Mmesh->prims[j].attrs[k].typeAttr = MAMUNA_ATTRIBUTE_JOINTS;
+					Mmesh->prims[j].attrs[k].index = 
+						atoi(prim->attributes[k].key.data + 7);
+					break;
+				case 'W':
+					Mmesh->prims[j].attrs[k].typeAttr = MAMUNA_ATTRIBUTE_WEIGHTS;
+					Mmesh->prims[j].attrs[k].index = 
+						atoi(prim->attributes[k].key.data + 8);
+					break;
+				default:
+					break;
+			}
+			const tg3_accessor* acc = &model.accessors[prim->attributes[k].value];
+			Mmesh->prims[j].attrs[k].compType = getMamunaCompType(acc->component_type);
+			Mmesh->prims[j].attrs[k].count = acc->count;
+			Mmesh->prims[j].attrs[k].data = calloc(acc->count, 
+					tg3_component_size(acc->component_type) *
+					tg3_num_components(acc->type));
+			Mmesh->prims[j].attrs[k].type = getMamunaCompType(acc->type);
+			const tg3_buffer_view* bv = &model.buffer_views[acc->buffer_view];
+			const tg3_buffer* buff = &model.buffers[bv->buffer];
+			const uint8_t* target = buff->data.data + bv->byte_offset + acc->byte_offset;
+			if(bv->byte_stride){
+				for(size_t k = 0; k < acc->count; ++k){
+					memcpy(Mmesh->prims[j].attrs[k].data + 
+							(k * tg3_component_size(acc->component_type) * 
+							 tg3_num_components(acc->type)),
+							 target + 
+							 (k * bv->byte_stride),
+							 tg3_component_size(acc->component_type) *
+							 tg3_num_components(acc->type));
+				}
+			} else {
+				memcpy(Mmesh->prims[j].attrs[k].data, target,
+					tg3_component_size(acc->component_type) *
+					tg3_num_components(acc->type) * acc->count);
+			}	
+		}
+	}
+} //if id == '*'
 void Mamuna_DestroyMesh(Mamuna_Mesh* mesh){
 	if(!mesh) return;
 
