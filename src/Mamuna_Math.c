@@ -911,6 +911,911 @@ bool glm_vec4_refract(const vec4 a, const vec4 n, const float eta, vec4 d){
 
 }
 
+void glm_dvec2(const double* __restrict v, dvec2 dest){
+	if(!v){
+		dest[0] = dest[1] = 0.0;
+		return;
+	}
+	dest[0] = v[0];
+	dest[1] = v[1];
+}
+
+void glm_dvec2_from_v3(const dvec3 v, dvec2 d){
+	d[0] = v[0];
+	d[1] = v[1];
+}
+
+void glm_dvec2_from_v4(const dvec4 v, dvec2 d){
+	d[0] = v[0];
+	d[1] = v[1];
+}
+
+void glm_dvec2_copy(const dvec2 a, dvec2 dest){
+	dest[0] = a[0];
+	dest[1] = a[1];
+}
+
+void glm_dvec2_zero(dvec2 v){
+	v[0] = v[1] = 0.0;
+}
+
+void glm_dvec2_one(dvec2 v){
+	v[0] = v[1] = 1.0;
+}
+
+double glm_dvec2_dot(const dvec2 a, const dvec2 b){
+	return (a[0] * b[0]) + (a[1] * b[1]);
+}
+
+double glm_dvec2_cross(const dvec2 a, const dvec2 b){
+	return (a[0] * b[1]) - (a[1] * b[0]);
+}
+
+double glm_dvec2_len(const dvec2 v){
+	return sqrt(glm_dvec2_len2(v));
+}
+
+double glm_dvec2_len2(const dvec2 v){
+	return glm_dvec2_dot(v, v);
+}
+
+void glm_dvec2_addto(const dvec2 a, const dvec2 b, dvec2 d){
+	d[0] = a[0] + b[0];
+	d[1] = a[1] + b[1];
+}
+
+void glm_dvec2_addsto(const dvec2 a, const double s, dvec2 d){
+	d[0] = a[0] + s;
+	d[1] = a[1] + s;
+}
+
+void glm_dvec2_subto(const dvec2 a, const dvec2 b, dvec2 d){
+	d[0] = a[0] - b[0];
+	d[1] = a[1] - b[1];
+}
+
+void glm_dvec2_substo(const dvec2 a, const double s, dvec2 d){
+	d[0] = a[0] - s;
+	d[1] = a[1] - s;
+}
+
+void glm_dvec2_multo(const dvec2 a, const dvec2 b, dvec2 d){
+	d[0] = a[0] * b[0];
+	d[1] = a[1] * b[1];
+}
+
+void glm_dvec2_scaleto(const dvec2 a, const double s, dvec2 d){
+	d[0] = a[0] * s;
+	d[1] = a[1] * s;
+}
+
+void glm_dvec2_scaleto_as(const dvec2 a, const double s, dvec2 d){
+	double norm = glm_dvec2_len2(a);
+	if(norm < (DBL_EPSILON * DBL_EPSILON)){
+		glm_dvec2_zero(d);
+		return;
+	}
+
+	glm_dvec2_scaleto(a, s / sqrt(norm), d);
+}
+
+void glm_dvec2_divto(const dvec2 a, const dvec2 b, dvec2 d){
+	d[0] = a[0] / b[0];
+	d[1] = a[1] / b[1];
+}
+
+void glm_dvec2_divsto(const dvec2 a, const double s, dvec2 d){
+	d[0] = a[0] / s;
+	d[1] = a[1] / s;
+}
+
+void glm_dvec2_add(dvec2 a, const dvec2 b){
+	a[0] += b[0];
+	a[1] += b[1];
+}
+
+void glm_dvec2_adds(dvec2 a, const double s){
+	a[0] += s;
+	a[1] += s;
+}
+
+void glm_dvec2_sub(dvec2 a, const dvec2 b){
+	a[0] -= b[0];
+	a[1] -= b[1];
+}
+
+void glm_dvec2_subs(dvec2 a, const double s){
+	a[0] -= s;
+	a[1] -= s;
+}
+
+void glm_dvec2_mul(dvec2 a, const dvec2 b){
+	a[0] *= b[0];
+	a[1] *= b[1];
+}
+
+void glm_dvec2_scale(dvec2 a, const double s){
+	a[0] *= s;
+	a[1] *= s;
+}
+
+
+void glm_dvec2_div(dvec2 a, const dvec2 b){
+	a[0] /= b[0];
+	a[1] /= b[1];
+}
+
+void glm_dvec2_divs(dvec2 a, const double s){
+	a[0] /= s;
+	a[1] /= s;
+}
+
+void glm_dvec2_max(dvec2 a, const dvec2 b){
+	a[0] = a[0] > b[0] ? a[0] : b[0];
+	a[1] = a[1] > b[1] ? a[1] : b[1];
+}
+
+void glm_dvec2_min(dvec2 a, const dvec2 b){
+	a[0] = a[0] < b[0] ? a[0] : b[0];
+	a[1] = a[1] < b[1] ? a[1] : b[1];
+}
+
+void glm_dvec2_maxto(const dvec2 a, const dvec2 b, dvec2 d){
+	d[0] = a[0] > b[0] ? a[0] : b[0];
+	d[1] = a[1] > b[1] ? a[1] : b[1];
+}
+
+void glm_dvec2_minto(const dvec2 a, const dvec2 b, dvec2 d){
+	d[0] = a[0] < b[0] ? a[0] : b[0];
+	d[1] = a[1] < b[1] ? a[1] : b[1];
+}
+
+void glm_dvec2_neg(dvec2 a){
+	a[0] = -a[0];
+	a[1] = -a[1];
+}
+
+void glm_dvec2_negto(const dvec2 a, dvec2 d){
+	d[0] = -a[0];
+	d[1] = -a[1];
+}
+
+void glm_dvec2_norm(dvec2 v){
+	double lensq = glm_dvec2_len2(v);
+
+	if(lensq < (DBL_EPSILON * DBL_EPSILON)){
+		v[0] = v[1] = 0.0;
+		return;
+	}
+
+	double len = sqrt(lensq);
+	glm_dvec2_divs(v, len);
+}
+
+void glm_dvec2_normto(const dvec2 v, dvec2 d){
+	double lensq = glm_dvec2_len2(v);
+	if(lensq < (DBL_EPSILON * DBL_EPSILON)){
+		glm_dvec2_zero(d);
+	}
+
+	double len = sqrt(lensq);
+	glm_dvec2_divsto(v, len, d);
+}
+
+void glm_dvec2_rotate(const dvec2 v, double angle, dvec2 d){
+	double c, s;
+	c = cos(angle);
+	s = sin(angle);
+
+	d[0] = v[0] * c - v[1] * s;
+	d[1] = v[0] * s + v[1] * c;
+}
+
+double glm_dvec2_dist2(const dvec2 a, const dvec2 b){
+	return ((b[0] - a[0]) * (b[0] - a[0])) + ((b[1] - a[1]) * (b[1] - a[1]));
+}
+
+double glm_dvec2_dist(const dvec2 a, const dvec2 b){
+	return sqrt(glm_dvec2_dist2(a, b));
+}
+
+void glm_dvec2_center(const dvec2 a, const dvec2 b, dvec2 d){
+	glm_dvec2_addto(a, b, d);
+	glm_dvec2_scaleto(d, .5f, d);
+}
+
+void glm_dvec2_clamp(dvec2 v, const double min, const double max){
+	v[0] = v[0] < min ? min : v[0] > max ? max : v[0];
+	v[1] = v[1] < min ? min : v[1] > max ? max : v[1];
+}
+
+void glm_dvec2_clampto(const dvec2 v, const double min, const double max, dvec2 d){
+	d[0] = v[0] < min ? min : v[0] > max ? max : v[0];
+	d[1] = v[1] < min ? min : v[1] > max ? max : v[1];
+}
+
+void glm_dvec2_lerp(const dvec2 a, const dvec2 b, double t, dvec2 d){
+	t = t < 0.0 ? 0.0 : t > 1.0 ? 1.0 : t;
+
+	d[0] = a[0] + t * (b[0] - a[0]);
+	d[1] = a[1] + t * (b[1] - a[1]);
+}
+
+void glm_dvec2_reflect(const dvec2 a, const dvec2 n, dvec2 d){
+	double dot = glm_dvec2_dot(a, n) * 2;
+	d[0] = a[0] - dot * n[0];
+	d[1] = a[1] - dot * n[1];
+}
+
+bool glm_dvec2_refract(const dvec2 a, const dvec2 n, double eta, dvec2 d){
+	double ndi = glm_dvec2_dot(n, a);
+	double c = eta * ndi;
+	double k = 1.0 - eta * eta + c * c;
+	if(k < 0.0){
+		glm_dvec2_zero(d);
+		return false;
+	}
+	double t = -c - sqrt(k);
+	d[0] = eta * a[0] + t * n[0];
+	d[1] = eta * a[1] + t * n[1];
+	return true;
+}
+
+void glm_dvec2_fill(dvec2 v, const double s){
+	v[0] = v[1] = s;
+}
+
+void glm_dvec3(const double* __restrict v, dvec3 dest){
+	if(!v) {
+		dest[0] = dest[1] = dest[2] = 0.0;
+		return;
+	}
+
+	dest[0] = v[0];
+	dest[1] = v[1];
+	dest[2] = v[2];
+}
+
+void glm_dvec3_fill(dvec3 d, const double s){
+	d[0] = d[1] = d[2] = s;
+}
+
+void glm_dvec3_from_v4(const dvec4 v, dvec3 d){
+	d[0] = v[0];
+	d[1] = v[1];
+	d[2] = v[2];
+}
+
+void glm_dvec3_from_v2(const dvec2 v, double last, dvec3 d){
+	d[0] = v[0];
+	d[1] = v[1];
+	d[2] = last;
+}
+
+void glm_dvec3_copy(const dvec3 v, dvec3 d){
+	d[0] = v[0];
+	d[1] = v[1];
+	d[2] = v[2];
+}
+
+void glm_dvec3_zero(dvec3 v){
+	v[0] = v[1] = v[2] = 0.0;
+}
+
+void glm_dvec3_one(dvec3 v){
+	v[0] = v[1] = v[2] = 1.0;
+}
+
+double glm_dvec3_dot(const dvec3 a, const dvec3 b){
+	return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+void glm_dvec3_cross(const dvec3 a, const dvec3 b, dvec3 d){
+	d[0] = a[1] * b[2] - a[2] * b[1];
+	d[1] = a[0] * b[2] - a[2] * b[0];
+	d[2] = a[0] * b[1] - a[1] * b[0];
+}
+
+double glm_dvec3_len2(const dvec3 v){
+	return glm_dvec3_dot(v, v);
+}
+
+double glm_dvec3_len(const dvec3 v){
+	return sqrt(glm_dvec3_len2(v));
+}
+
+void glm_dvec3_addto(const dvec3 a, const dvec3 b, dvec3 d){
+	d[0] = a[0] + b[0];
+	d[1] = a[1] + b[1];
+	d[2] = a[2] + b[2];
+}
+
+void glm_dvec3_addsto(const dvec3 a, const double s, dvec3 d){
+	d[0] = a[0] + s;
+	d[1] = a[1] + s;
+	d[2] = a[2] + s;
+}
+
+void glm_dvec3_subto(const dvec3 a, const dvec3 b, dvec3 d){
+	d[0] = a[0] - b[0];
+	d[1] = a[1] - b[1];
+	d[2] = a[2] - b[2];
+}
+
+void glm_dvec3_substo(const dvec3 v, const double s, dvec3 d){
+	d[0] = v[0] + s;
+	d[1] = v[1] + s;
+	d[2] = v[2] + s;
+}
+
+void glm_dvec3_multo(const dvec3 a, const dvec3 b, dvec3 d){
+	d[0] = a[0] * b[0];
+	d[1] = a[1] * b[1];
+	d[2] = a[2] * b[2];
+}
+
+void glm_dvec3_scaleto(const dvec3 v, const double s, dvec3 d){
+	d[0] = v[0] * s;
+	d[1] = v[1] * s;
+	d[2] = v[2] * s;
+}
+
+void glm_dvec3_scaleto_as(const dvec3 v, const double s, dvec3 d){
+	double lensq = glm_dvec3_len2(v);
+	if(lensq < DBL_EPSILON * DBL_EPSILON){
+		glm_dvec3_zero(d);
+		return;
+	}
+	glm_dvec3_scaleto(v, s / sqrt(lensq), d);
+}
+
+void glm_dvec3_divto(const dvec3 a, const dvec3 b, dvec3 d){
+	d[0] = a[0] / b[0];
+	d[1] = a[1] / b[1];
+	d[2] = a[2] / b[2];
+}
+
+void glm_dvec3_divsto(const dvec3 v, const double s, dvec3 d){
+	d[0] = v[0] / s;
+	d[1] = v[1] / s;
+	d[2] = v[2] / s;
+}
+
+void glm_dvec3_add(dvec3 a, const dvec3 b){
+	a[0] += b[0];
+	a[1] += b[1];
+	a[2] += b[2];
+}
+
+void glm_dvec3_adds(dvec3 a, const double s){
+	a[0] += s;
+	a[1] += s;
+	a[2] += s;
+}
+
+
+void glm_dvec3_sub(dvec3 a, const dvec3 b){
+	a[0] -= b[0];
+	a[1] -= b[1];
+	a[2] -= b[2];
+}
+
+void glm_dvec3_subs(dvec3 a, const double s){
+	a[0] -= s;
+	a[1] -= s;
+	a[2] -= s;
+}
+
+void glm_dvec3_mul(dvec3 a, const dvec3 b){
+	a[0] *= b[0];
+	a[1] *= b[1];
+	a[2] *= b[2];
+}
+
+void glm_dvec3_scale(dvec3 a, const double s){
+	a[0] *= s;
+	a[1] *= s;
+	a[2] *= s;
+}
+
+void glm_dvec3_div(dvec3 a, const dvec3 b){
+	a[0] /= b[0];
+	a[1] /= b[1];
+	a[2] /= b[2];
+}
+
+void glm_dvec3_divs(dvec3 a, const double s){
+	a[0] /= s;
+	a[1] /= s;
+	a[2] /= s;
+}
+
+void glm_dvec3_max(dvec3 a, const dvec3 b){
+	a[0] = a[0] > b[0] ? a[0] : b[0];
+	a[1] = a[1] > b[1] ? a[1] : b[1];
+	a[2] = a[2] > b[2] ? a[2] : b[2];
+}
+
+void glm_dvec3_min(dvec3 a, const dvec3 b){
+	a[0] = a[0] < b[0] ? a[0] : b[0];
+	a[1] = a[1] < b[1] ? a[1] : b[1];
+	a[2] = a[2] < b[2] ? a[2] : b[2];
+}
+
+
+void glm_dvec3_maxto(const dvec3 a, const dvec3 b, dvec3 d){
+	d[0] = a[0] > b[0] ? a[0] : b[0];
+	d[1] = a[1] > b[1] ? a[1] : b[1];
+	d[2] = a[2] > b[2] ? a[2] : b[2];
+}
+
+void glm_dvec3_minto(const dvec3 a, const dvec3 b, dvec3 d){
+	d[0] = a[0] < b[0] ? a[0] : b[0];
+	d[1] = a[1] < b[1] ? a[1] : b[1];
+	d[2] = a[2] < b[2] ? a[2] : b[2];
+}
+
+void glm_dvec3_neg(dvec3 v){
+	v[0] = -v[0];
+	v[1] = -v[1];
+	v[2] = -v[2];
+}
+
+void glm_dvec3_negto(const dvec3 v, dvec3 d){
+	d[0] = -v[0];
+	d[1] = -v[1];
+	d[2] = -v[2];
+}
+
+void glm_dvec3_norm(dvec3 d){
+	double lensq = glm_dvec3_len2(d);
+
+	if(lensq < (DBL_EPSILON * DBL_EPSILON)){
+		return;
+	}
+	glm_dvec3_divs(d, sqrt(lensq));
+}
+
+void glm_dvec3_normto(const dvec3 a, dvec3 d){
+	glm_dvec3_copy(a, d);
+	glm_dvec3_norm(d);
+}
+
+double glm_dvec3_angle(const dvec3 a, const dvec3 b){
+	double lensq1 = glm_dvec3_len2(a);
+	double lensq2 = glm_dvec3_len2(b);
+
+	if(lensq1 < (DBL_EPSILON * DBL_EPSILON) ||
+			lensq2 < (DBL_EPSILON * DBL_EPSILON)){
+		return 0.0;
+	}
+
+
+	double norm = 1.0 / (sqrt(lensq1) * sqrt(lensq2));
+	double dot = glm_dvec3_dot(a, b) * norm;
+
+
+	if(dot > 1.0){
+		return 0.0;
+	} else if(dot < -1.0){
+		return M_PI;
+	}
+
+
+	return acos(dot);
+}
+
+void glm_dvec3_rotate(dvec3 v, double angle, const dvec3 axis){
+	double lensq = glm_dvec3_len2(axis);
+
+	if(lensq < (DBL_EPSILON * DBL_EPSILON)){
+		return;
+	}
+
+	dvec3 k, crossAxis;
+	glm_dvec3_normto(axis, k);
+
+	glm_dvec3_cross(k, v, crossAxis);
+	double dotAxis = glm_dvec3_dot(k, v);
+	double c = cos(angle);
+	double s = sin(angle);
+	double t = dotAxis * (1.0 - c);
+	v[0] = v[0] * c + crossAxis[0] * s + k[0] * t;
+	v[1] = v[1] * c + crossAxis[1] * s + k[1] * t;
+	v[2] = v[2] * c + crossAxis[2] * s + k[2] * t;
+}
+
+void glm_dvec3_proj(const dvec3 a, const dvec3 b, dvec3 d){
+	double lensq = glm_dvec3_len2(b);
+
+	if(lensq < (DBL_EPSILON * DBL_EPSILON)){
+		glm_dvec3_zero(d);
+		return;
+	}
+
+	double dot = glm_dvec3_dot(a, b) / lensq;
+	d[0] = dot * b[0];
+	d[1] = dot * b[1];
+	d[2] = dot * b[2];
+}
+
+void glm_dvec3_center(const dvec3 a, const dvec3 b, dvec3 d){
+	glm_dvec3_addto(a, b, d);
+	glm_dvec3_scaleto(d, .5f, d);
+}
+
+double glm_dvec3_dist2(const dvec3 a, const dvec3 b){
+	dvec3 d;
+	glm_dvec3_subto(b, a, d);
+	return glm_dvec3_len2(d);
+}
+
+double glm_dvec3_dist(const dvec3 a, const dvec3 b){
+	return sqrt(glm_dvec3_dist2(a, b));
+}
+
+void glm_dvec3_ortho(const dvec3 v, dvec3 d){
+	double ign;
+	double modto = modf(fabsf(v[0]) + .5f, &ign);
+	d[0] = -v[1];
+	d[1] = v[0] - modto * v[2];
+	d[2] = modto * v[1];
+}
+
+void glm_dvec3_clamp(dvec3 d, double min, double max){
+	d[0] = d[0] > max ? max : d[0] < min ? min : d[0];
+	d[1] = d[1] > max ? max : d[1] < min ? min : d[1];
+	d[2] = d[2] > max ? max : d[2] < min ? min : d[2];
+}
+
+void glm_dvec3_clampto(const dvec3 v, double min, double max, dvec3 d){
+	d[0] = v[0] > max ? max : v[0] < min ? min : v[0];
+	d[1] = v[1] > max ? max : v[1] < min ? min : v[1];
+	d[2] = v[2] > max ? max : v[2] < min ? min : v[2];
+}
+
+void glm_dvec3_lerp(const dvec3 a, const dvec3 b, double t, dvec3 d){
+	t = t > 1.0 ? 1.0 : t < 0.0 ? 0.0 : t;
+
+	d[0] = a[0] + t * (b[0] - a[0]);
+	d[1] = a[1] + t * (b[1] - a[1]);
+	d[2] = a[2] + t * (b[2] - a[2]);
+}
+
+void glm_dvec3_faceforward(const dvec3 a, const dvec3 b,
+	 const dvec3 ref, dvec3 d){
+	if(glm_dvec3_dot(b, ref) < 0.0){
+		glm_dvec3_copy(a, d);
+	} else {
+		glm_dvec3_negto(a, d);
+	}
+}
+
+void glm_dvec3_reflect(const dvec3 a, const dvec3 n, dvec3 d){
+	double dot = glm_dvec3_dot(a, n) * 2;
+	d[0] = a[0] - dot * n[0];
+	d[1] = a[1] - dot * n[1];
+	d[2] = a[2] - dot * n[2];
+}
+
+bool glm_dvec3_refract(const dvec3 a, const dvec3 n, double eta, dvec3 d){
+	double ndi = glm_dvec3_dot(n, a);
+	double c = eta * ndi;
+	double k = 1.0 - eta * eta + c * c;
+	if(k < 0.0){
+		glm_dvec3_zero(d);
+		return false;
+	}
+	double t = -c - sqrt(k);
+	d[0] = eta * a[0] + t * n[0];
+	d[1] = eta * a[1] + t * n[1];
+	d[2] = eta * a[2] + t * n[2];
+	return true;
+}
+
+void glm_dvec4(const double* __restrict v, dvec4 d){
+	if(!v){
+		d[0] = d[1] = d[2] = d[3] = 0.0;
+		return;
+	}
+	d[0] = v[0];
+	d[1] = v[1];
+	d[2] = v[2];
+	d[3] = v[3];
+}
+
+void glm_dvec4_fill(dvec4 d, const double s){
+	d[0] = d[1] = d[2] = d[3] = s;
+}
+
+void glm_dvec4_from_v3(const dvec3 v, const double last, dvec4 d){
+	d[0] = v[0];
+	d[1] = v[1];
+	d[2] = v[2];
+	d[3] = last;
+}
+
+void glm_dvec4_copy(const dvec4 a, dvec4 d){
+	d[0] = a[0];
+	d[1] = a[1];
+	d[2] = a[2];
+	d[3] = a[3];
+}
+
+void glm_dvec4_zero(dvec4 d){
+	d[0] = d[1] = d[2] = d[3] = 0.0;
+}
+
+void glm_dvec4_one(dvec4 d){
+	d[0] = d[1] = d[2] = d[3] = 1.0;
+}
+
+double glm_dvec4_dot(const dvec4 a, const dvec4 b){
+	return (a[0] * b[0]) + (a[1] * b[1]) +
+		(a[2] * b[2]) + (a[3] * b[3]);
+}
+
+double glm_dvec4_len2(const dvec4 a){
+	return glm_dvec4_dot(a, a);
+}
+
+double glm_dvec4_len(const dvec4 a){
+	return sqrt(glm_dvec4_len2(a));
+}
+
+void glm_dvec4_addto(const dvec4 a, const dvec4 b, dvec4 d){
+	d[0] = a[0] + b[0];
+	d[1] = a[1] + b[1];
+	d[2] = a[2] + b[2];
+	d[3] = a[3] + b[3];
+}
+
+void glm_dvec4_addsto(const dvec4 a, const double s, dvec4 d){
+	d[0] = a[0] + s;
+	d[1] = a[1] + s;
+	d[2] = a[2] + s;
+	d[3] = a[3] + s;
+}
+
+void glm_dvec4_subto(const dvec4 a, const dvec4 b, dvec4 d){
+	d[0] = a[0] - b[0];
+	d[1] = a[1] - b[1];
+	d[2] = a[2] - b[2];
+	d[3] = a[3] - b[3];
+}
+
+void glm_dvec4_substo(const dvec4 a, const double s, dvec4 d){
+	d[0] = a[0] - s;
+	d[1] = a[1] - s;
+	d[2] = a[2] - s;
+	d[3] = a[3] - s;
+}
+
+void glm_dvec4_multo(const dvec4 a, const dvec4 b, dvec4 d){
+	d[0] = a[0] * b[0];
+	d[1] = a[1] * b[1];
+	d[2] = a[2] * b[2];
+	d[3] = a[3] * b[3];
+}
+
+void glm_dvec4_scaleto(const dvec4 a, const double s, dvec4 d){
+	d[0] = a[0] * s;
+	d[1] = a[1] * s;
+	d[2] = a[2] * s;
+	d[3] = a[3] * s;
+}
+
+void glm_dvec4_scaleto_as(const dvec4 a, const double s, dvec4 d){
+	double lensq = glm_dvec4_len2(a);
+	if(lensq < (DBL_EPSILON * DBL_EPSILON)){
+		glm_dvec4_zero(d);
+		return;
+	}
+	glm_dvec4_scaleto(a, s / sqrt(lensq), d);
+}
+
+void glm_dvec4_divto(const dvec4 a, const dvec4 b, dvec4 d){
+	d[0] = a[0] / b[0];
+	d[1] = a[1] / b[1];
+	d[2] = a[2] / b[2];
+	d[3] = a[3] / b[3];
+}
+
+void glm_dvec4_divsto(const dvec4 a, const double s, dvec4 d){
+	d[0] = a[0] / s;
+	d[1] = a[1] / s;
+	d[2] = a[2] / s;
+	d[3] = a[3] / s;
+}
+
+void glm_dvec4_add(dvec4 a, const dvec4 b){
+	a[0] += b[0];
+	a[1] += b[1];
+	a[2] += b[2];
+	a[3] += b[3];
+}
+
+void glm_dvec4_adds(dvec4 a, const double s){
+	a[0] += s;
+	a[1] += s;
+	a[2] += s;
+	a[3] += s;
+}
+
+
+void glm_dvec4_sub(dvec4 a, const dvec4 b){
+	a[0] -= b[0];
+	a[1] -= b[1];
+	a[2] -= b[2];
+	a[3] -= b[3];
+}
+
+void glm_dvec4_subs(dvec4 a, const double s){
+	a[0] -= s;
+	a[1] -= s;
+	a[2] -= s;
+	a[3] -= s;
+}
+
+
+void glm_dvec4_mul(dvec4 a, const dvec4 b){
+	a[0] *= b[0];
+	a[1] *= b[1];
+	a[2] *= b[2];
+	a[3] *= b[3];
+}
+
+void glm_dvec4_scale(dvec4 a, const double s){
+	a[0] *= s;
+	a[1] *= s;
+	a[2] *= s;
+	a[3] *= s;
+}
+
+void glm_dvec4_div(dvec4 a, const dvec4 b){
+	a[0] /= b[0];
+	a[1] /= b[1];
+	a[2] /= b[2];
+	a[3] /= b[3];
+}
+
+void glm_dvec4_divs(dvec4 a, const double s){
+	a[0] /= s;
+	a[1] /= s;
+	a[2] /= s;
+	a[3] /= s;
+}
+
+void glm_dvec4_max(dvec4 a, const dvec4 b){
+	a[0] = a[0] > b[0] ? a[0] : b[0];
+	a[1] = a[1] > b[1] ? a[1] : b[1];
+	a[2] = a[2] > b[2] ? a[2] : b[2];
+	a[3] = a[3] > b[3] ? a[3] : b[3];
+}
+
+void glm_dvec4_min(dvec4 a, const dvec4 b){
+	a[0] = a[0] < b[0] ? a[0] : b[0];
+	a[1] = a[1] < b[1] ? a[1] : b[1];
+	a[2] = a[2] < b[2] ? a[2] : b[2];
+	a[3] = a[3] < b[3] ? a[3] : b[3];
+}
+
+void glm_dvec4_maxto(const dvec4 a, const dvec4 b, dvec4 d){
+	d[0] = a[0] > b[0] ? a[0] : b[0];
+	d[1] = a[1] > b[1] ? a[1] : b[1];
+	d[2] = a[2] > b[2] ? a[2] : b[2];
+	d[3] = a[3] > b[3] ? a[3] : b[3];
+}
+
+void glm_dvec4_minto(const dvec4 a, const dvec4 b, dvec4 d){
+	d[0] = a[0] < b[0] ? a[0] : b[0];
+	d[1] = a[1] < b[1] ? a[1] : b[1];
+	d[2] = a[2] < b[2] ? a[2] : b[2];
+	d[3] = a[3] < b[3] ? a[3] : b[3];
+}
+
+void glm_dvec4_neg(dvec4 v){
+	v[0] = -v[0];
+	v[1] = -v[1];
+	v[2] = -v[2];
+	v[3] = -v[3];
+}
+
+void glm_dvec4_negto(const dvec4 v, dvec4 d){
+	d[0] = -v[0];
+	d[1] = -v[1];
+	d[2] = -v[2];
+	d[3] = -v[3];
+}
+
+void glm_dvec4_norm(dvec4 v){
+	double lensq = glm_dvec4_len2(v);
+	if(lensq < (DBL_EPSILON * DBL_EPSILON)){
+		glm_dvec4_zero(v);
+		return;
+	}
+	double len = sqrt(lensq);
+	glm_dvec4_divs(v, len);
+}
+
+void glm_dvec4_normto(const dvec4 v, dvec4 d){
+	glm_dvec4_copy(v, d);
+	glm_dvec4_norm(d);
+}
+
+double glm_dvec4_dist2(const dvec4 a, const dvec4 b){
+	dvec4 d;
+	glm_dvec4_subto(a, b, d);
+	return glm_dvec4_len2(d);
+}
+
+double glm_dvec4_dist(const dvec4 a, const dvec4 b){
+	double dist2 = glm_dvec4_dist2(a, b);
+	if(dist2 < (DBL_EPSILON * DBL_EPSILON)){
+		return 0.0;
+	}
+
+	return sqrt(dist2);
+}
+
+void glm_dvec4_clamp(dvec4 v, const double min, const double max){
+	v[0] = v[0] > max ? max : v[0] < min ? min : v[0];
+	v[1] = v[1] > max ? max : v[1] < min ? min : v[1];
+	v[2] = v[2] > max ? max : v[2] < min ? min : v[2];
+	v[3] = v[3] > max ? max : v[3] < min ? min : v[3];
+}
+
+void glm_dvec4_clampto(const dvec4 v, const double min, const double max, dvec4 d){
+	d[0] = v[0] > max ? max : v[0] < min ? min : v[0];
+	d[1] = v[1] > max ? max : v[1] < min ? min : v[1];
+	d[2] = v[2] > max ? max : v[2] < min ? min : v[2];
+	d[3] = v[3] > max ? max : v[3] < min ? min : v[3];
+}
+
+void glm_dvec4_lerp(const dvec4 a, const dvec4 b, double t, dvec4 d){
+	t = t > 1.0 ? 1.0 : t < 0.0 ? 0.0 : t;
+
+	d[0] = a[0] + t * (b[0] - a[0]);
+	d[1] = a[1] + t * (b[1] - a[1]);
+	d[2] = a[2] + t * (b[2] - a[2]);
+	d[3] = a[3] + t * (b[3] - a[3]);
+}
+
+void glm_dvec4_cubic(const double s, dvec4 d){
+	double ss = s*s;
+
+	d[0] = ss * s;
+	d[1] = ss;
+	d[2] = s;
+	d[3] = 1.0;
+}
+
+void glm_dvec4_reflect(const dvec4 a, const dvec4 n, dvec4 d){
+	double dot = glm_dvec4_dot(a, n) * 2;
+	d[0] = a[0] - dot * n[0];
+	d[1] = a[1] - dot * n[1];
+	d[2] = a[2] - dot * n[2];
+	d[3] = a[3] - dot * n[3];
+}
+
+bool glm_dvec4_refract(const dvec4 a, const dvec4 n, const double eta, dvec4 d){
+	double ndi = glm_dvec4_dot(n, a);
+	double c = eta * ndi;
+	double k = 1.0 - eta * eta + c * c;
+	if(k < 0.0){
+		glm_dvec4_zero(d);
+		return false;
+	}
+	double t = -c - sqrt(k);
+	d[0] = eta * a[0] + t * n[0];
+	d[1] = eta * a[1] + t * n[1];
+	d[2] = eta * a[2] + t * n[2];
+	d[3] = eta * a[3] + t * n[3];
+	return true;
+
+}
+
+
 void glm_ivec2(const int32_t* __restrict v, ivec2 d){
 	if(!v) return;
 	d[0] = v[0];
