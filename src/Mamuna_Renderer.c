@@ -658,12 +658,12 @@ Mamuna_Renderer* Mamuna_CreateRenderer(Mamuna_Window* window){
 	renderer->currentY = 0;
 	glViewport(0,0,w,h);
 
-	int samples;
-	glGetIntegerv(GL_SAMPLES, &samples);
+
 
 	glCreateRenderbuffers(1, &renderer->RB);
 
-
+	int samples = Mamuna_WindowGetSamples(window);
+	printf("%d\n", samples);
 	if(samples != 0){
 		glEnable(GL_MULTISAMPLE);
 		glCreateTextures(GL_TEXTURE_2D_MULTISAMPLE, 1, &renderer->windowTexture);
