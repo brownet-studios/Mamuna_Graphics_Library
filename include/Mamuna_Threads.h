@@ -22,7 +22,12 @@ void MT_Quit();
 
 bool MT_IsInitied();
 uint8_t MT_GetThreadsCount();
+size_t MT_GetCountWorks();
+uint8_t MT_GetCountWorking();
+
+void MT_Sync();
 
 void MT_AddWorks(size_t count, WORK* works);
+
 
 #endif
