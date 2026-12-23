@@ -188,24 +188,21 @@ void* MA_HashmapRemoveElement(MA_Hashmap* hashmap, const char* id){
 	memcpy(data, tmp->ptr, hashmap->bytesPerElement);
 	
 	size_t i;
-	for(i = 0; i < hashmap->count; ++i){
-		if((hashmap->data + i * hashmap->bytesPerElement) == tmp->ptr){
+
+	for(i = 0; i < hashmap->capacity; ++i){
+		MA_Node* tmpN = &hashmap->nodes[i];
+		if(tmpN->flag == USED && tmpN->ptr > tmp->ptr){
+			tmpN->ptr -= hashmap->bytesPerElement;
+		}
+
+	}
+	size_t top = hashmap->count * hashmap->bytesPerElement;
+	for(i = 0; i < top; i += hashmap->bytesPerElement){
+		if((hashmap->data + i) == tmp->ptr){
 			break;
 		}
 	}
-
-	size_t delta = hashmap->count - 1 - i;
-	
-	for(i = 0; i < hashmap->capacity; ++i){
-		MA_Node* tmpNode = &hashmap->nodes[i];
-		if(tmpNode->ptr == (tmp->ptr + delta * hashmap->bytesPerElement)){
-			tmpNode->ptr = tmp->ptr;
-		}
-	}
-
-	memcpy(tmp->ptr, tmp->ptr + delta * hashmap->bytesPerElement, hashmap->bytesPerElement);
-	memset(tmp->ptr + delta * hashmap->bytesPerElement, 0, hashmap->bytesPerElement);
-
+	memmove(tmp->ptr, tmp->ptr + hashmap->bytesPerElement, top - i);
 
 	--hashmap->count;
 
@@ -370,23 +367,21 @@ void* MA_HashmapIntRemoveElement(MA_Hashmap_Int* hashmap, size_t id){
 	memcpy(data, tmp->ptr, hashmap->bytesPerElement);
 	
 	size_t i;
-	for(i = 0; i < hashmap->count; ++i){
-		if((hashmap->data + i * hashmap->bytesPerElement) == tmp->ptr){
+	for(i = 0; i < hashmap->capacity; ++i){
+		MA_Node* tmpN = &hashmap->nodes[i];
+		if(tmpN->flag == USED && tmpN->ptr > tmp->ptr){
+			tmpN->ptr -= hashmap->bytesPerElement;
+		}
+
+	}
+
+	size_t top = hashmap->count * hashmap->bytesPerElement;
+	for(i = 0; i < top; i += hashmap->bytesPerElement){
+		if((hashmap->data + i) == tmp->ptr){
 			break;
 		}
 	}
-
-	size_t delta = hashmap->count - 1 - i;
-	
-	for(i = 0; i < hashmap->capacity; ++i){
-		MA_Node_Int* tmpNode = &hashmap->nodes[i];
-		if(tmpNode->ptr == (tmp->ptr + delta * hashmap->bytesPerElement)){
-			tmpNode->ptr = tmp->ptr;
-		}
-	}
-
-	memcpy(tmp->ptr, tmp->ptr + delta * hashmap->bytesPerElement, hashmap->bytesPerElement);
-	memset(tmp->ptr + delta * hashmap->bytesPerElement, 0, hashmap->bytesPerElement);
+	memmove(tmp->ptr, tmp->ptr + hashmap->bytesPerElement, top - i);
 
 
 	--hashmap->count;
