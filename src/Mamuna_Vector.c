@@ -91,12 +91,7 @@ void MA_VectorPushFront(MA_Vector* vector, void* element){
 		MA_VectorRealloc(vector, vector->capacity - vector->countToIncrease);
 	}
 	
-	for(size_t i = vector->count; i > 0; --i){
-		memcpy(vector->data + (i * vector->bytesPerElement),
-				vector->data + ((i - 1) * vector->bytesPerElement),
-				vector->bytesPerElement);
-	}
-
+	memmove(vector->data + vector->bytesPerElement, vector->data, vector->bytesPerElement * vector->count);
 	memcpy(vector->data, element, vector->bytesPerElement);
 
 	++vector->count;
@@ -107,11 +102,7 @@ void* MA_VectorPopFront(MA_Vector* vector){
 
 	void* tmp = malloc(vector->bytesPerElement);
 	memcpy(tmp, vector->data, vector->bytesPerElement);
-	for(size_t i = 1; i < vector->count; ++i){
-		memcpy(vector->data + ((i - 1) * vector->bytesPerElement),
-				vector->data + (i * vector->bytesPerElement),
-				vector->bytesPerElement);
-	}
+	memmove(vector->data, vector->data + vector->bytesPerElement, vector->bytesPerElement * vector->count);
 	--vector->count;
 
 	if(vector->capacity > vector->countToIncrease * 2 && vector->count <= (vector->capacity - vector->countToIncrease * 2)){

@@ -16,7 +16,7 @@ static mtx_t mutex;
 static MA_Vector* vectorWorks = NULL;
 static WORK* accepted = NULL;
 
-int wait_loop(void* arg){
+static int wait_loop(void* arg){
 	while(waitLoop){
 		uint8_t id = *((uint8_t*)arg);
 		if(!accepted){
@@ -24,8 +24,19 @@ int wait_loop(void* arg){
 		}
 
 		if(accepted[id].count){
-			accepted[id].work[--accepted[id].count](accepted[id].arg ? accepted[id].arg : NULL);
-			
+
+			if(accepted[id].oneFunction){
+				--accepted[id].count;
+				accepted[id].work[0](accepted[id].arg ? (accepted[id].oneArg ?
+							*accepted[id].arg :
+							accepted[id].arg[accepted[id].count]) : NULL);
+			} else {
+				--accepted[id].count;
+				//printf("%zu\n", accepted[id].count);
+				accepted[id].work[accepted[id].count](accepted[id].arg ? (accepted[id].oneArg ?
+							*accepted[id].arg :
+							accepted[id].arg[accepted[id].count]) : NULL);
+			}
 			if(!accepted[id].count){
 				if(accepted[id].work){
 					free(accepted[id].work);
@@ -34,7 +45,19 @@ int wait_loop(void* arg){
 				}
 
 				if(accepted[id].arg){
-					free(accepted[id].arg);
+					if(!accepted[id].oneArg){
+						for(size_t i = 0; i < accepted[id].count; ++i){
+							if(accepted[id].arg[i])
+								free(accepted[id].arg[i]);
+						}
+						free(accepted[id].arg);
+
+					} else {
+						if(accepted[id].arg)
+							free(accepted[id].arg);
+					}
+					
+					
 					accepted[id].arg = NULL;
 				}
 			}
@@ -55,7 +78,7 @@ int wait_loop(void* arg){
 		//printf("%u\n", *((uint8_t*)arg));
 		do {
 			thrd_yield();
-		} while(!MA_VectorGetCount(vectorWorks));
+		} while(!MA_VectorGetCount(vectorWorks) && waitLoop && !accepted[id].count);
 	}
 
 	thrd_exit(0);
@@ -166,13 +189,36 @@ void MT_AddWorks(size_t count, WORK* works){
 	WORK* tmp = calloc(count, sizeof(WORK));
 	memcpy(tmp, works, sizeof(WORK) * count);
 	for(size_t i = 0; i < count; ++i){
-		tmp[i].work = calloc(works[i].count, sizeof(workFunction));
-		tmp[i].arg = calloc(1 , works[i].bytesArg);
-		memcpy(tmp[i].arg, works[i].arg, works[i].bytesArg);	
-		memcpy(tmp[i].work, works[i].work, sizeof(workFunction) * works[i].count);
+
+		tmp[i].work = calloc(works[i].oneFunction ? 1 : works[i].count, sizeof(workFunction));
+		memcpy(tmp[i].work, works[i].work, sizeof(workFunction) * 
+				(works[i].oneFunction ? 1 : works[i].count));
+		if(works[i].arg){
+			if(tmp->oneArg){
+				tmp[i].arg = calloc(1, works[i].bytesArg);
+				tmp[i].arg[0] = malloc(works[i].bytesArg);
+				memcpy(*tmp[i].arg, *works[i].arg, works[i].bytesArg);
+			} else {
+				tmp[i].arg = calloc(works[i].count, sizeof(workArg));
+				workArg buff = malloc(works[i].bytesArg * works[i].count);
+				for(size_t j = 0; j < works[i].count; ++j){
+					tmp[i].arg[j] = buff + (j * works[i].bytesArg);
+					memcpy(tmp[i].arg[j], works[i].arg[j], works[i].bytesArg);
+				}
+				printf("add\n");
+			}
+		}
 		MA_VectorPushBack(vectorWorks, &tmp[i]);
 	}
 
 	free(tmp);
 
+}
+
+bool MT_IsInitied(){
+	return init;
+}
+
+uint8_t MT_GetThreadsCount(){
+	return countThreads;
 }
