@@ -53,6 +53,7 @@ void MS_SceneAddSceneNode(MS_Scene* scene, MS_SceneNode* node, bool start){
 	MA_HashmapAddElement(scene->nodes, node->name, node);
 	MS_SceneNode* tmp = MA_HashmapGetElement(scene->nodes, node->name);
 	tmp->scene = scene;
+	tmp->name = strdup(node->name);
 	if(tmp->start && start)
 		tmp->start(tmp);
 
