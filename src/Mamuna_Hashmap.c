@@ -368,7 +368,7 @@ void* MA_HashmapIntRemoveElement(MA_Hashmap_Int* hashmap, size_t id){
 	
 	size_t i;
 	for(i = 0; i < hashmap->capacity; ++i){
-		MA_Node* tmpN = &hashmap->nodes[i];
+		MA_Node_Int* tmpN = &hashmap->nodes[i];
 		if(tmpN->flag == USED && tmpN->ptr > tmp->ptr){
 			tmpN->ptr -= hashmap->bytesPerElement;
 		}
