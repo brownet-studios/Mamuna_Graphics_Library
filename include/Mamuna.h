@@ -227,6 +227,10 @@
 #define MAMUNA_CONTEXT_GL_FLAG_DEBUG_BIT (1 << 0)
 #define MAMUNA_CONTEXT_GL_FLAG_FORWARD_COMPATIBLE_BIT (1 << 1)
 
+#define MAMUNA_TEXTURE_NONE 0
+#define MAMUNA_TEXTURE_IMAGE 1
+#define MAMUNA_TEXTURE_GPU 2
+
 #include <stdbool.h>
 #include <stdarg.h>
 #include <stdint.h>
@@ -508,7 +512,33 @@ typedef enum MAMUNA_ENUM {
 	MAMUNA_ATTRIBUTE_COLOR,
 	MAMUNA_ATTRIBUTE_JOINTS,
 	MAMUNA_ATTRIBUTE_WEIGHTS,
+	MAMUNA_RESIZE,
+	MAMUNA_INVALID_OPERATION,
+	MAMUNA_OVERFLOW,
 } MAMUNA_ENUM;
+
+typedef struct Mamuna_Window Mamuna_Window;
+typedef struct Mamuna_Context Mamuna_Context;
+
+typedef struct Mamuna_Renderer Mamuna_Renderer;
+typedef struct Mamuna_VAO Mamuna_VAO;
+typedef struct Mamuna_Shader Mamuna_Shader;
+typedef struct Mamuna_Buffer Mamuna_Buffer;
+typedef struct Mamuna_Texture Mamuna_Texture;
+
+typedef struct Mamuna_Image Mamuna_Image;
+typedef struct Mamuna_Font Mamuna_Font;
+
+typedef struct Mamuna_Material {
+	Mamuna_Shader** shader;
+	size_t countShaders;
+	union texture {
+		Mamuna_Image** img;
+		Mamuna_Texture** tex;
+	} texture;
+	size_t countTextures;
+	uint8_t textureType;
+} Mamuna_Material;
 
 typedef struct Mamuna_Attribute {
 	MAMUNA_ENUM typeAttr;
@@ -532,20 +562,6 @@ typedef struct Mamuna_Mesh {
 	Mamuna_Primitive* prims;
 	size_t countPrims;
 } Mamuna_Mesh;
-
-typedef struct Mamuna_Window Mamuna_Window;
-typedef struct Mamuna_Context Mamuna_Context;
-
-typedef struct Mamuna_Renderer Mamuna_Renderer;
-typedef struct Mamuna_VAO Mamuna_VAO;
-typedef struct Mamuna_Shader Mamuna_Shader;
-typedef struct Mamuna_Buffer Mamuna_Buffer;
-typedef struct Mamuna_Texture Mamuna_Texture;
-
-typedef struct Mamuna_Image Mamuna_Image;
-typedef struct Mamuna_Font Mamuna_Font;
-typedef struct Mamuna_Mesh Mamuna_Mesh;
-
 
 bool Mamuna_Init(); //Library Initialization
 void Mamuna_Quit(); //Library Deinitialization
@@ -613,7 +629,7 @@ void Mamuna_SetTextures(Mamuna_Renderer* renderer, size_t amount, Mamuna_Texture
 
 void Mamuna_SetShader(Mamuna_Renderer* renderer, Mamuna_Shader* shader); //This sets the shader that will handle the rendering;
 								   //Therefore, it automatically uses a flush at the beginning
-void Mamuna_SetModeDraw(Mamuna_Renderer* renderer, MAMUNA_ENUM type, float pointSize); //This sets mode draw, POINT, LINE, TRIANGLES;
+void Mamuna_SetModeDraw(Mamuna_Renderer* renderer, MAMUNA_ENUM type, float pointSize); //This sets mode draw, POINT, LINE, TRIANGLES
 								//Therefore, it automatically uses a flush at the beginning
 
 void Mamuna_DrawVertexes(Mamuna_Renderer* renderer, size_t countIndices, size_t instances, size_t firstIndex,
@@ -623,8 +639,8 @@ void Mamuna_DrawVertexes(Mamuna_Renderer* renderer, size_t countIndices, size_t 
 Mamuna_Shader* Mamuna_CreateShader(Mamuna_Renderer* renderer, const char* format, ...);
 
 void Mamuna_DestroyShader(Mamuna_Shader* shader); //This destroys a shader
-//This creates an SSBO (Shader Storage Buffer Object) or UBO (Uniform Buffer Object) for your shader
-Mamuna_Buffer* Mamuna_CreateBuffer(Mamuna_Renderer* renderer, size_t bytesPerElement, size_t countToIncrease);
+//This creates a buffer
+Mamuna_Buffer* Mamuna_CreateBuffer(Mamuna_Renderer* renderer, size_t capacity);
 //This connects your buffer to another shader, meaning one buffer can be used by multiple shaders
 void Mamuna_ShaderAttachBuffer(Mamuna_Shader* shader, Mamuna_Buffer** buffer, const char* nameBuffer, MAMUNA_ENUM type);
 
@@ -633,13 +649,16 @@ void Mamuna_ShaderDetachBuffer(Mamuna_Renderer* renderer,
 //This destroys your buffer
 void Mamuna_DestroyBuffer(Mamuna_Buffer* buffer);
 //This sets the element with the specified index in your buffer
-bool Mamuna_BufferSetElement(Mamuna_Renderer* renderer, Mamuna_Buffer* buffer, size_t index, size_t count, void* element);
+MAMUNA_ENUM Mamuna_BufferSetElement(Mamuna_Renderer* renderer, Mamuna_Buffer* buffer, size_t offsetBytes, size_t count,
+		size_t bytes, void* element);
 //This returns the element with the specified index from your buffer
-void* Mamuna_BufferGetElement(Mamuna_Renderer* renderer, Mamuna_Buffer* buffer, size_t index);
+void* Mamuna_BufferGetElement(Mamuna_Renderer* renderer, Mamuna_Buffer* buffer, size_t offset);
 //This clears your buffer
-void Mamuna_BufferClearRange(Mamuna_Renderer* renderer, Mamuna_Buffer* buffer, size_t offset, size_t range);
+MAMUNA_ENUM Mamuna_BufferClearRange(Mamuna_Renderer* renderer, Mamuna_Buffer* buffer, size_t offset, size_t bytes);
 void Mamuna_BufferClear(Mamuna_Renderer* renderer, Mamuna_Buffer* buffer);
 size_t Mamuna_BufferGetRealSize(Mamuna_Buffer* buffer);
+MAMUNA_ENUM Mamuna_BufferResize(Mamuna_Renderer* renderer, Mamuna_Buffer* buffer, size_t newCapacity);
+MAMUNA_ENUM Mamuna_BufferCopy(Mamuna_Buffer* src, Mamuna_Buffer* dst, size_t srcOffset, size_t bytes, size_t dstOffset);
 
 Mamuna_VAO* Mamuna_CreateVAO(Mamuna_Renderer* renderer);
 void Mamuna_DestroyVAO(Mamuna_VAO* vao);
@@ -658,6 +677,8 @@ void Mamuna_TextureLoadImage(Mamuna_Texture* texture, Mamuna_Image* image, int x
 void Mamuna_GetTextureSize(Mamuna_Texture* texture, int* w, int* h, int* d, int* levels);
 MAMUNA_ENUM Mamuna_GetTextureFormat(Mamuna_Texture* texture);
 MAMUNA_ENUM Mamuna_GetTextureType(Mamuna_Texture* texture);
+MAMUNA_ENUM Mamuna_BlitTextures(Mamuna_Renderer* renderer, Mamuna_Texture* from, Mamuna_Texture* to, const vec4 srcRect, const vec4 dstRect,
+		int srcLevel, int dstLevel, bool linear);
 
 void Mamuna_Enable(Mamuna_Renderer* renderer, MAMUNA_ENUM opt);
 void Mamuna_Disable(Mamuna_Renderer* renderer, MAMUNA_ENUM opt);
