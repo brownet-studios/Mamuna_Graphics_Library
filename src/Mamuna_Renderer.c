@@ -20,8 +20,7 @@ typedef struct Mamuna_Buffer {
 	void* ptr;
 	GLuint buffer;
 	size_t capacity;
-	size_t bytesPerElement;
-	size_t countToIncrease;
+	size_t bytesToIncrease;
 } Mamuna_Buffer;
 
 typedef struct Mamuna_Shader {
@@ -663,7 +662,7 @@ Mamuna_Renderer* Mamuna_CreateRenderer(Mamuna_Window* window){
 	glCreateRenderbuffers(1, &renderer->RB);
 
 	int samples = Mamuna_WindowGetSamples(window);
-	printf("%d\n", samples);
+	//printf("%d\n", samples);
 	if(samples != 0){
 		glEnable(GL_MULTISAMPLE);
 		glCreateTextures(GL_TEXTURE_2D_MULTISAMPLE, 1, &renderer->windowTexture);
@@ -1112,13 +1111,13 @@ void Mamuna_DestroyShader(Mamuna_Shader* shader){
 	shader = NULL;
 }
 
-Mamuna_Buffer* Mamuna_CreateBuffer(Mamuna_Renderer* renderer, size_t bytesPerElement, size_t countToIncrease){
-	if(!renderer || !bytesPerElement || !countToIncrease) return NULL;
+Mamuna_Buffer* Mamuna_CreateBuffer(Mamuna_Renderer* renderer, size_t capacity){
+	if(!renderer || !capacity) return NULL;
 	
 	GLuint buffer;
 	glCreateBuffers(1, &buffer);
 
-	size_t capacity = countToIncrease * bytesPerElement;
+
 
 	glNamedBufferStorage(buffer, capacity, NULL, renderer->flags);
 	void* ptr = glMapNamedBufferRange(buffer, 0, capacity, renderer->flags);
@@ -1127,8 +1126,7 @@ Mamuna_Buffer* Mamuna_CreateBuffer(Mamuna_Renderer* renderer, size_t bytesPerEle
 	Mbuffer->buffer = buffer;
 	Mbuffer->ptr = ptr;
 	Mbuffer->capacity = capacity;
-	Mbuffer->bytesPerElement = bytesPerElement;
-	Mbuffer->countToIncrease = countToIncrease;
+	//Mbuffer->bytesToIncrease = bytesToIncrease;
 
 	return Mbuffer;
 }
@@ -1187,59 +1185,65 @@ void Mamuna_DestroyBuffer(Mamuna_Buffer* buffer){
 	glDeleteBuffers(1, &buffer->buffer);
 
 	free(buffer);
-	buffer = NULL;
 }
 
 
-bool Mamuna_BufferSetElement(Mamuna_Renderer* renderer, Mamuna_Buffer* buffer, size_t index, size_t count, void* element){
-	if(!renderer || !buffer || !glIsBuffer(buffer->buffer)) return false;
+MAMUNA_ENUM Mamuna_BufferSetElement(Mamuna_Renderer* renderer, Mamuna_Buffer* buffer, size_t offsetBytes, size_t count,
+		size_t bytes, void* element){
+	if(!renderer || !buffer || !glIsBuffer(buffer->buffer) || !bytes || !count) return MAMUNA_INVALID_OPERATION;
 
 	Mamuna_SyncGPU(renderer);
 
-	size_t sum = index + count;
-	if(index > sum) return false;
+	size_t sum = offsetBytes + (count * bytes);
+	if(offsetBytes > sum) return MAMUNA_OVERFLOW;
 	bool resize = false;
-	if(sum >= buffer->capacity){
+	if(sum > buffer->capacity){
 		GLuint newBuffer;
 		glCreateBuffers(1, &newBuffer);
 		
 		size_t newCapacity = buffer->capacity + (sum - buffer->capacity);
-		if(newCapacity < buffer->capacity) return false;
-		glNamedBufferStorage(newBuffer, newCapacity * buffer->bytesPerElement, NULL, renderer->flags);
-		void* ptr = glMapNamedBufferRange(newBuffer, 0, newCapacity * buffer->bytesPerElement, renderer->flags);
+		if(newCapacity < buffer->capacity) return MAMUNA_OVERFLOW;
+		glNamedBufferStorage(newBuffer, newCapacity, NULL, renderer->flags);
+		void* ptr = glMapNamedBufferRange(newBuffer, 0, newCapacity, renderer->flags);
 
-		memcpy(ptr, buffer->ptr, buffer->bytesPerElement * buffer->capacity);
+		memcpy(ptr, buffer->ptr, buffer->capacity);
 
 		glUnmapNamedBuffer(buffer->buffer);
 		glDeleteBuffers(1, &buffer->buffer);
-		
 		buffer->capacity = newCapacity;
 		buffer->buffer = newBuffer;
 		buffer->ptr = ptr;
 		resize = true;
 	}
-	if(!buffer->ptr) return false;
+	if(!buffer->ptr) return MAMUNA_ERROR;
 
-	memcpy(buffer->ptr + (buffer->bytesPerElement * index), element, buffer->bytesPerElement * count);
+	memcpy(buffer->ptr + offsetBytes, element, count * bytes);
 
-	return resize;
+
+	return resize ? MAMUNA_RESIZE : MAMUNA_SUCCESS;
 }
 
-void Mamuna_BufferClearRange(Mamuna_Renderer* renderer, Mamuna_Buffer* buffer, size_t offset, size_t range){
-	if(!renderer || !buffer || !glIsBuffer(buffer->buffer) || !range) return;
-	if(!buffer->ptr) return;
-	if((offset + range) >= buffer->capacity) return;
+MAMUNA_ENUM Mamuna_BufferClearRange(Mamuna_Renderer* renderer, Mamuna_Buffer* buffer, size_t offset, size_t bytes){
+	if(!renderer || !buffer || !glIsBuffer(buffer->buffer) || !bytes) return MAMUNA_INVALID_OPERATION;
+	if(!buffer->ptr) return MAMUNA_ERROR;
+	if(offset >= buffer->capacity) return MAMUNA_ERROR;
+	size_t sum = offset + bytes;
+	if(sum > buffer->capacity){
+		bytes = buffer->capacity - offset;
+	}
 
 	Mamuna_SyncGPU(renderer);
 	
-	memset(buffer->ptr + (offset * buffer->bytesPerElement), 0, (range * buffer->bytesPerElement));
+	memset(buffer->ptr + offset, 0, bytes);
+
+	return MAMUNA_SUCCESS;
 }
 
-void* Mamuna_BufferGetElement(Mamuna_Renderer* renderer, Mamuna_Buffer* buffer, size_t index){
+void* Mamuna_BufferGetElement(Mamuna_Renderer* renderer, Mamuna_Buffer* buffer, size_t offset){
 	if(!renderer || !buffer || !glIsBuffer(buffer->buffer)) return NULL;
-	if(index >= buffer->capacity) return NULL;
+	if(offset > buffer->capacity) return NULL;
 	Mamuna_SyncGPU(renderer);
-	return buffer->ptr + (buffer->bytesPerElement * index);
+	return buffer->ptr + offset;
 }
 
 void Mamuna_BufferClear(Mamuna_Renderer* renderer, Mamuna_Buffer* buffer){
@@ -1247,12 +1251,45 @@ void Mamuna_BufferClear(Mamuna_Renderer* renderer, Mamuna_Buffer* buffer){
 
 	Mamuna_SyncGPU(renderer);
 
-	memset(buffer->ptr, 0, buffer->bytesPerElement * buffer->capacity);
+	memset(buffer->ptr, 0, buffer->capacity);
 }
 
 size_t Mamuna_BufferGetRealSize(Mamuna_Buffer* buffer){
 	if(!buffer) return 0;
-	return buffer->capacity * buffer->bytesPerElement;	
+	return buffer->capacity;	
+}
+
+MAMUNA_ENUM Mamuna_BufferResize(Mamuna_Renderer* renderer, Mamuna_Buffer* buffer, size_t newCapacity){
+	if(!buffer || !newCapacity || !renderer) return MAMUNA_INVALID_OPERATION;
+	GLuint newBuffer;
+	glCreateBuffers(1, &newBuffer);
+		
+	glNamedBufferStorage(newBuffer, newCapacity, NULL, renderer->flags);
+	void* ptr = glMapNamedBufferRange(newBuffer, 0, newCapacity, renderer->flags);
+
+	Mamuna_SyncGPU(renderer);
+
+	memcpy(ptr, buffer->ptr, buffer->capacity > newCapacity ? newCapacity : buffer->capacity);
+
+	glUnmapNamedBuffer(buffer->buffer);
+	glDeleteBuffers(1, &buffer->buffer);
+	buffer->capacity = newCapacity;
+	buffer->buffer = newBuffer;
+	buffer->ptr = ptr;
+
+	return MAMUNA_SUCCESS;
+}
+
+MAMUNA_ENUM Mamuna_BufferCopy(Mamuna_Buffer* src, Mamuna_Buffer* dst, size_t srcOffset, size_t bytes, size_t dstOffset){
+	if(!src || !dst || !bytes) return MAMUNA_INVALID_OPERATION;
+	size_t sumsrc = srcOffset + bytes;
+	if(sumsrc > src->capacity) return MAMUNA_OVERFLOW;
+	size_t sumdst = dstOffset + bytes;
+	if(sumdst > dst->capacity){
+		bytes = dst->capacity - dstOffset;
+	}
+
+	memcpy(dst->ptr + dstOffset, src->ptr + srcOffset, bytes);
 }
 
 Mamuna_VAO* Mamuna_CreateVAO(Mamuna_Renderer* renderer){
@@ -1561,6 +1598,28 @@ MAMUNA_ENUM Mamuna_GetTextureFormat(Mamuna_Texture* texture){
 MAMUNA_ENUM Mamuna_GetTextureType(Mamuna_Texture* texture){
 	if(!texture) return MAMUNA_INVALID_ENUM;
 	return texture->type;
+}
+
+MAMUNA_ENUM Mamuna_BlitTextures(Mamuna_Renderer* renderer, Mamuna_Texture* src, Mamuna_Texture* dst, 
+		const vec4 srcRect, const vec4 dstRect, int srcLevel, int dstLevel, bool linear){
+	if(!renderer || (!src && !dst)) return MAMUNA_INVALID_ENUM;
+	GLuint FBO;
+	glCreateFramebuffers(1, &FBO);
+	glNamedFramebufferTexture(FBO, GL_COLOR_ATTACHMENT0, src ? src->texture : renderer->windowTexture,
+			src ? srcLevel : 0);
+
+	GLuint dstFBO;
+	glCreateFramebuffers(1, &dstFBO);
+	glNamedFramebufferTexture(dstFBO, GL_COLOR_ATTACHMENT0, dst ? dst->texture : renderer->windowTexture,
+			dst ? dstLevel : 0);		
+	glBlitNamedFramebuffer(FBO, dstFBO,
+			srcRect[0], srcRect[1], srcRect[2], srcRect[3],
+			dstRect[0], dstRect[1], dstRect[2], dstRect[3],
+			GL_COLOR_BUFFER_BIT, linear ? GL_LINEAR : GL_NEAREST);
+
+	Mamuna_SyncGPU(renderer);
+	glDeleteFramebuffers(1, &dstFBO);
+	glDeleteFramebuffers(1, &FBO);
 }
 
 void Mamuna_Enable(Mamuna_Renderer* renderer, MAMUNA_ENUM opt){
