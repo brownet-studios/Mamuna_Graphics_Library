@@ -530,7 +530,7 @@ typedef struct Mamuna_Image Mamuna_Image;
 typedef struct Mamuna_Font Mamuna_Font;
 
 typedef struct Mamuna_Material {
-	Mamuna_Shader** shader;
+	Mamuna_Shader* shader;
 	size_t countShaders;
 	union texture {
 		Mamuna_Image** img;

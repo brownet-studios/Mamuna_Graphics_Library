@@ -18,7 +18,7 @@ void* MA_DestroyHashmap(MA_Hashmap* hashmap, size_t* count);
 //This returns array of your elements in hashmap and count
 void* MA_HashmapGetAll(MA_Hashmap* hashmap, size_t* count);
 //This adds your element to hashmap
-void MA_HashmapAddElement(MA_Hashmap* hashmap, const char* id, void* element);
+void MA_HashmapAddElement(MA_Hashmap* hashmap, const char* id, const void* element);
 //This removes your element with specified id from hashmap; You have to handle destroying it
 void* MA_HashmapRemoveElement(MA_Hashmap* hashmap, const char* id);
 //This returns your element with specified id
@@ -29,7 +29,7 @@ size_t MA_HashmapGetCount(MA_Hashmap* hashmap);
 MA_Hashmap_Int* MA_CreateHashmapInt(size_t bytesPerElement, size_t countToIncrease);
 void* MA_DestroyHashmapInt(MA_Hashmap_Int* hashmap, size_t* count);
 void* MA_HashmapIntGetAll(MA_Hashmap_Int* hashmap, size_t* count);
-void MA_HashmapIntAddElement(MA_Hashmap_Int* hashmap, size_t id, void* element);
+void MA_HashmapIntAddElement(MA_Hashmap_Int* hashmap, size_t id, const void* element);
 void* MA_HashmapIntRemoveElement(MA_Hashmap_Int* hashmap, size_t id);
 void* MA_HashmapIntGetElement(MA_Hashmap_Int* hashmap, size_t id);
 size_t MA_HashmapIntGetCount(MA_Hashmap_Int* hashmap);
