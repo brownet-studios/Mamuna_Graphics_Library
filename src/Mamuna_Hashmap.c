@@ -115,7 +115,7 @@ void MA_HashmapRealloc(MA_Hashmap* hashmap, size_t nc){
 	hashmap->capacity = nc;
 }
 
-void MA_HashmapAddElement(MA_Hashmap* hashmap, const char* id, void* element){
+void MA_HashmapAddElement(MA_Hashmap* hashmap, const char* id, const void* element){
 	if(!id || !hashmap || !element) return;
 
 	if(hashmap->count + 1 >= hashmap->capacity){
@@ -294,7 +294,7 @@ void MA_HashmapIntRealloc(MA_Hashmap_Int* hashmap, size_t nc){
 	hashmap->capacity = nc;
 }
 
-void MA_HashmapIntAddElement(MA_Hashmap_Int* hashmap, size_t id, void* element){
+void MA_HashmapIntAddElement(MA_Hashmap_Int* hashmap, size_t id, const void* element){
 	if(!hashmap || !element) return;
 
 	if(hashmap->count + 1 >= hashmap->capacity){

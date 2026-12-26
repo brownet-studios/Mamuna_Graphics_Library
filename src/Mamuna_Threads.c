@@ -12,6 +12,11 @@ typedef struct WORKPriv {
 	void* buff;
 } WORKPriv;
 
+typedef struct MT_Mutex {
+	mtx_t mutex;
+} MT_Mutex;
+
+
 static atomic_bool waitLoop;
 static bool init = false;
 static uint8_t countThreads = 0;
@@ -273,5 +278,28 @@ uint8_t MT_GetCountWorking(){
 void MT_Sync(){
 	do {
 		thrd_yield();
-	} while(MA_VectorGetCount(vectorWorks), atomic_load(&acceptedWorks));
+	} while(MA_VectorGetCount(vectorWorks) || atomic_load(&acceptedWorks));
+}
+
+MT_Mutex* MT_CreateMutex(){
+	if(!init) return NULL;
+	MT_Mutex* mutex = calloc(1, sizeof(MT_Mutex));
+	mtx_init(&mutex->mutex, 0);
+	return mutex;
+}
+
+void MT_DestroyMutex(MT_Mutex* mutex){
+	if(!init || !mutex) return;
+	mtx_destroy(&mutex->mutex);
+	free(mutex);
+}
+
+void MT_MutexLock(MT_Mutex* mutex){
+	if(!init || !mutex) return;
+	mtx_lock(&mutex->mutex);
+}
+
+void MT_MutexUnlock(MT_Mutex* mutex){
+	if(!init || !mutex) return;
+	mtx_unlock(&mutex->mutex);
 }

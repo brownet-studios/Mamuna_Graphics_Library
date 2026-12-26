@@ -9,6 +9,7 @@ typedef enum MS_TYPE {
 	MS_START,
 	MS_UPDATE,
 	MS_END,
+	MS_RENDER,
 } MS_TYPE; 
 
 typedef struct MS_Scene {
@@ -18,9 +19,12 @@ typedef struct MS_Scene {
 
 typedef struct MS_ARG {
 	MS_Scene* scene;
+	MS_RenderCallback render;
+	Mamuna_Renderer* ren;
+	void* extras;
 	MS_TYPE type;
 	size_t index;
-	float delta;
+	float delta;	
 } MS_ARG;
 
 MS_Scene* MS_CreateScene(){
@@ -36,8 +40,8 @@ void MS_DestroyScene(MS_Scene* scene, bool mustEnd){
 		size_t count;
 		MS_SceneNode* tmp = MA_DestroyHashmap(scene->nodes, &count);
 		for(size_t i = 0; i < count; ++i){
-			if(tmp[i].end && mustEnd)
-				tmp[i].end(&tmp[i]);
+			if(mustEnd && tmp[i].vtbl && tmp[i].vtbl->end)
+				tmp[i].vtbl->end(&tmp[i]);
 			if(tmp[i].name)
 				free(tmp[i].name);
 		}
@@ -54,8 +58,8 @@ void MS_SceneAddSceneNode(MS_Scene* scene, MS_SceneNode* node, bool start){
 	MS_SceneNode* tmp = MA_HashmapGetElement(scene->nodes, node->name);
 	tmp->scene = scene;
 	tmp->name = strdup(node->name);
-	if(tmp->start && start)
-		tmp->start(tmp);
+	if(start && tmp->vtbl && tmp->vtbl->start)
+		tmp->vtbl->start(tmp);
 
 }
 
@@ -63,21 +67,21 @@ void MS_SceneRemoveSceneNode(MS_Scene* scene, const char* name){
 	if(!scene || !name) return;
 	MS_SceneNode* tmp = MA_HashmapRemoveElement(scene->nodes, name);
 	if(tmp){
-		if(tmp->end)
-			tmp->end(tmp);
+		if(tmp->vtbl->end)
+			tmp->vtbl->end(tmp);
 		if(tmp->name)
 			free(tmp->name);
 		free(tmp);
 	}
 }
 void MS_SceneCreateSceneNode(MS_Scene* scene, const char* name, void* userData, void* renderData,
-		MS_SNFunction start, MS_SNFunction end, MS_SNUpdateFunction update,
+		MS_VTBL* vtbl,
 		const vec3 position, const vec3 scale, const vec3 rotation, bool mustStart){
 	if(!scene || !name) return;
 
 	MS_SceneNode tmp = {.scene = scene, .name = strdup(name),
 		.userData = userData, .renderData = renderData,
-		.start = start, .end = end, .update = update,
+		.vtbl = vtbl,
 	};
 	glm_vec3_copy(position, tmp.position);
 	glm_vec3_copy(scale, tmp.scale);
@@ -86,8 +90,8 @@ void MS_SceneCreateSceneNode(MS_Scene* scene, const char* name, void* userData, 
 	MA_HashmapAddElement(scene->nodes, name, &tmp);
 	MS_SceneNode* tmpA = MA_HashmapGetElement(scene->nodes, name);
 	tmpA->scene = scene;
-	if(tmpA->start && mustStart)
-		tmpA->start(tmpA);
+	if(mustStart && tmpA->vtbl && tmpA->vtbl->start)
+		tmpA->vtbl->start(tmpA);
 
 }
 
@@ -99,17 +103,21 @@ static void MS_WORK(void* arg){
 	if(ms->index >= count) return;
 	switch(ms->type){
 		case MS_START:
-			if(tmp[ms->index].start)
-				tmp[ms->index].start(&tmp[ms->index]);
+			if(tmp[ms->index].vtbl && tmp[ms->index].vtbl->start)
+				tmp[ms->index].vtbl->start(&tmp[ms->index]);
 			break;
 		case MS_UPDATE:
-			if(tmp[ms->index].update)
-				tmp[ms->index].update(&tmp[ms->index], ms->delta);
+			if(tmp[ms->index].vtbl && tmp[ms->index].vtbl->update)
+				tmp[ms->index].vtbl->update(&tmp[ms->index], ms->delta);
 			break;
 		case MS_END:
-			if(tmp[ms->index].end)
-				tmp[ms->index].end(&tmp[ms->index]);
+			if(tmp[ms->index].vtbl && tmp[ms->index].vtbl->end)
+				tmp[ms->index].vtbl->end(&tmp[ms->index]);
 			break;
+		case MS_RENDER:
+			if(ms->render){
+				ms->render(&tmp[ms->index], ms->ren, ms->extras);
+			}
 		default:
 			break;
 	}
@@ -124,8 +132,8 @@ void MS_SceneStart(MS_Scene* scene){
 	if(!MT_IsInitied()){
 		//printf("not\n");
 		for(size_t i = 0; i < count; ++i){
-			if(tmp[i].start)
-				tmp[i].start(&tmp[i]);
+			if(tmp[i].vtbl && tmp[i].vtbl->start)
+				tmp[i].vtbl->start(&tmp[i]);
 		}
 		return;
 	}
@@ -176,8 +184,8 @@ void MS_SceneUpdate(MS_Scene* scene, float delta){
 
 	if(!MT_IsInitied()){
 		for(size_t i = 0; i < count; ++i){
-			if(tmp[i].update)
-				tmp[i].update(&tmp[i], delta);
+			if(tmp[i].vtbl && tmp[i].vtbl->update)
+				tmp[i].vtbl->update(&tmp[i], delta);
 		}
 		return;
 	}
@@ -229,8 +237,8 @@ void MS_SceneEnd(MS_Scene* scene){
 
 	if(!MT_IsInitied()){
 		for(size_t i = 0; i < count; ++i){
-			if(tmp[i].end)
-				tmp[i].end(&tmp[i]);
+			if(tmp[i].vtbl && tmp[i].vtbl->end)
+				tmp[i].vtbl->end(&tmp[i]);
 		}
 		return;
 	}
@@ -257,6 +265,60 @@ void MS_SceneEnd(MS_Scene* scene){
 			args[index].index = index;
 			args[index].type = MS_END;
 			args[index].scene = scene;
+			works[i].arg[j] = &args[index];
+		}
+
+		k += currentCount;
+	}
+
+	MT_AddWorks(countWorks, works);
+	for(size_t i = 0; i < countWorks; ++i){
+		if(works[i].arg)
+			free(works[i].arg);
+		if(works[i].work)
+			free(works[i].work);
+	}
+}
+
+void MS_SceneRender(MS_Scene* scene, MS_RenderCallback callback, Mamuna_Renderer* ren, void* extras){
+	if(!scene || !callback || !ren) return;
+	size_t count;
+	MS_SceneNode* tmp = MA_HashmapGetAll(scene->nodes, &count);
+	if(!tmp || !count) return;
+
+	if(!MT_IsInitied()){
+		//printf("not\n");
+		for(size_t i = 0; i < count; ++i){
+				callback(&tmp[i], ren, extras);
+		}
+		return;
+	}
+	size_t threads = (size_t)MT_GetThreadsCount();
+	size_t countWorks = threads >= count ? count : threads;
+	WORK works[countWorks];
+	memset(works, 0, sizeof(WORK) * countWorks);
+	size_t step = (count + threads - 1) / threads;
+	
+	size_t capacity = count * step;
+	MS_ARG args[capacity];
+	memset(args, 0, sizeof(MS_ARG) * capacity);
+	for(size_t i = 0, k = 0; i < countWorks && k < count; ++i){
+		size_t remaining = count - k;
+		size_t currentCount = remaining < step ? remaining : step;
+		works[i].count = currentCount;
+		works[i].bytesArg = sizeof(MS_ARG);
+		works[i].work = calloc(1, sizeof(workFunction));
+		works[i].work[0] = MS_WORK;
+		works[i].oneFunction = true;
+		works[i].arg = calloc(step, sizeof(workArg));
+		for(size_t j = 0; j < step; ++j){
+			size_t index = k + j;
+			args[index].index = index;
+			args[index].type = MS_RENDER;
+			args[index].scene = scene;
+			args[index].ren = ren;
+			args[index].render = callback;
+			args[index].extras = extras;
 			works[i].arg[j] = &args[index];
 		}
 
