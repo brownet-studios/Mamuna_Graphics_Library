@@ -515,6 +515,13 @@ typedef enum MAMUNA_ENUM {
 	MAMUNA_RESIZE,
 	MAMUNA_INVALID_OPERATION,
 	MAMUNA_OVERFLOW,
+	MAMUNA_MB_ERROR,
+	MAMUNA_MB_WARNING,
+	MAMUNA_MB_QUESTION,
+	MAMUNA_MB_YES,
+	MAMUNA_MB_NO,
+	MAMUNA_MB_OK,
+	MAMUNA_NOT_FOUND,
 } MAMUNA_ENUM;
 
 typedef struct Mamuna_Window Mamuna_Window;
@@ -601,6 +608,8 @@ Mamuna_Button Mamuna_GetGlobalMouseState(int* x, int* y, int* Vscroll);
 Mamuna_Button Mamuna_GetMouseState(Mamuna_Window* window, int* x, int* y, int* Vscroll);
 const bool* Mamuna_GetKeyboardState(Mamuna_Window* window);
 const bool* Mamuna_GetGlobalKeyboardState();
+
+MAMUNA_ENUM Mamuna_OpenMessageBox(MAMUNA_ENUM type, const char* title, const char* text);
 
 
 void Mamuna_EnableDebugOutput(Mamuna_Renderer* renderer);
