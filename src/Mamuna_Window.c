@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <time.h>
 #include <uchar.h>
+#include <string.h>
 
 typedef struct Mamuna_Window {
 	size_t index;
@@ -816,6 +817,34 @@ double Mamuna_GetTime(){
 	return (double)(Mamuna_GetPerformanceCounter() - startCounter) / (double)Mamuna_GetPerformanceFrequency();
 }
 
+MAMUNA_ENUM Mamuna_OpenMessageBox(MAMUNA_ENUM type, const char* title, const char* text){
+	uint64_t flags = 0;
+	switch(type){
+		case MAMUNA_MB_ERROR:
+			flags = MB_OK | MB_ICONERROR;
+			break;
+		case MAMUNA_MB_WARNING:
+			flags = MB_OK | MB_ICONWARNING;
+			break;
+		case MAMUNA_MB_QUESTION:
+			flags = MB_YESNO | MB_ICONQUESTION;
+			break;
+		default:
+			return MAMUNA_INVALID_ENUM;
+	}
+
+	switch(MessageBox(0, text, title, flags)){
+		case IDOK:
+			return MAMUNA_MB_OK;
+		case IDYES:
+			return MAMUNA_MB_YES;
+		case IDNO:
+			return MAMUNA_MB_NO;
+		default:
+			return MAMUNA_INVALID_ENUM;
+	}
+}
+
 #elif defined(__linux__)
 
 #include <X11/Xlib.h>
@@ -1263,13 +1292,13 @@ Mamuna_Window* Mamuna_CreateWindow(const char* title){
 				case GLX_STENCIL_SIZE:
 				case GLX_SAMPLES:
 					if(attrib < winCreationHints[k]){
-						printf("%d %zu %zu %d\n", i, j, k, attrib);
+						//printf("%d %zu %zu %d\n", i, j, k, attrib);
 						pair = false; 
 					}
 					break;
 				default:
 					if(attrib != winCreationHints[k]){
-						printf("%d %zu %zu %d\n", i, j, k, attrib);
+						//printf("%d %zu %zu %d\n", i, j, k, attrib);
 						pair = false;
 					}
 					break;
@@ -1282,7 +1311,7 @@ Mamuna_Window* Mamuna_CreateWindow(const char* title){
 			break;
 		}
 	}
-	printf("%d\n", index);
+	//printf("%d\n", index);
 
 	XVisualInfo* vInfo = glXGetVisualFromFBConfig(disp, fbConf[index]);
 	if(!vInfo) return NULL;
@@ -1511,7 +1540,7 @@ void Mamuna_WindowSwapBuffers(Mamuna_Window* window){
 	glFinish();
 	glXSwapBuffers(disp, node->glWin);
 	XFlush(disp);
-	//glFinish();
+	glFinish();
 }
 
 bool Mamuna_IsRunning(){
@@ -1653,6 +1682,82 @@ Mamuna_Button Mamuna_GetMouseState(Mamuna_Window* window, int* x, int* y, int* V
 
 double Mamuna_GetTime(){
 	return (double)(Mamuna_GetPerformanceCounter() - startCounter) / (double)Mamuna_GetPerformanceFrequency();
+}
+
+MAMUNA_ENUM Mamuna_OpenMessageBox(MAMUNA_ENUM type, const char* title, const char* text){
+	FILE* cmd = popen("zenity --version", "r");
+	bool isXmessage = false;
+	if(!cmd){
+		printf("not zenity\n");
+		cmd = popen("xmessage --version", "r");
+		isXmessage = true;
+		if(!cmd){
+			printf("not xmessage\n");
+			return MAMUNA_NOT_FOUND;
+		}
+	}
+	pclose(cmd);
+
+	if(isXmessage){
+		char stype[16];
+		switch(type){
+			case MAMUNA_MB_ERROR:
+				strcpy(stype, "--error");
+				break;
+			case MAMUNA_MB_WARNING:
+				strcpy(stype, "--warning");
+				break;
+			case MAMUNA_MB_QUESTION:
+				strcpy(stype, "--question");
+				break;
+			default:
+				return MAMUNA_INVALID_ENUM;
+		}
+		char buff[256];
+		sprintf(buff, "zenity %s --text=\"%s %s\"", stype, title ? title : "", text ? text : "");
+		cmd = popen(buff, "r");
+		int pbuff = pclose(cmd);
+		switch(pbuff){
+			case 0:
+				switch(type){
+					case MAMUNA_MB_ERROR:
+					case MAMUNA_MB_WARNING:
+						return MAMUNA_MB_OK;
+					case MAMUNA_MB_QUESTION:
+						return MAMUNA_MB_YES;
+				}
+				break;
+			case 256:
+				return MAMUNA_MB_NO;
+		}	
+	} else {
+		char stype[64];
+		switch(type){
+			case MAMUNA_MB_ERROR:
+				strcpy(stype, "\"ok:0\" \"ERROR:");
+				break;
+			case MAMUNA_MB_WARNING:
+				strcpy(stype, "\"ok:0\" \"WARNING:");
+				break;
+			case MAMUNA_MB_QUESTION:
+				strcpy(stype, "\"yes:1,no:2\" \"QUESTION:");
+				break;
+			default:
+				return MAMUNA_INVALID_ENUM;
+		}
+		char buff[256];
+		sprintf(buff, "xmessage -buttons %s %s %s\"",stype, title ? title : "", text ? text : "");
+		cmd = popen(buff, "r");
+		int pbuff = pclose(cmd);
+		switch(pbuff){
+			case 0:
+				return MAMUNA_MB_OK;
+			case 256:
+				return MAMUNA_MB_YES;
+			case 512:
+				return MAMUNA_MB_NO;
+		}
+	}
 }
 
 #else 
