@@ -610,6 +610,7 @@ const bool* Mamuna_GetKeyboardState(Mamuna_Window* window);
 const bool* Mamuna_GetGlobalKeyboardState();
 
 MAMUNA_ENUM Mamuna_OpenMessageBox(MAMUNA_ENUM type, const char* title, const char* text);
+char* Mamuna_OpenFileDialog(const char* title, const char* filter, const char* initialDir, bool save);
 
 
 void Mamuna_EnableDebugOutput(Mamuna_Renderer* renderer);
