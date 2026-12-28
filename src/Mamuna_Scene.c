@@ -67,7 +67,7 @@ void MS_SceneRemoveSceneNode(MS_Scene* scene, const char* name){
 	if(!scene || !name) return;
 	MS_SceneNode* tmp = MA_HashmapRemoveElement(scene->nodes, name);
 	if(tmp){
-		if(tmp->vtbl->end)
+		if(tmp->vtbl && tmp->vtbl->end)
 			tmp->vtbl->end(tmp);
 		if(tmp->name)
 			free(tmp->name);
