@@ -845,6 +845,51 @@ MAMUNA_ENUM Mamuna_OpenMessageBox(MAMUNA_ENUM type, const char* title, const cha
 	}
 }
 
+static void replace(char* s, char src, char dst){
+	if(!s) return;
+	size_t len = strlen(s);
+	for(size_t i = 0; i < len; ++i){
+		if(s[i] == src){
+			s[i] = dst;
+		}
+	}
+}
+
+char* Mamuna_OpenFileDialog(const char* title,const char* filter, const char* initialDir, bool save){
+	char* pfilter = filter ? strdup(filter) : NULL;
+	replace(pfilter, '|', '\0');
+	OPENFILENAMEA ofn = {0};
+	ofn.lStructSize = sizeof(OPENFILENAMEA);
+	ofn.lpstrTitle = title;
+	ofn.nMaxFile = 256;
+	ofn.lpstrInitialDir = initialDir;
+	ofn.lpstrFilter = pfilter;
+	ofn.lpstrFile = calloc(256, sizeof(char));
+	if(!save){
+		ofn.Flags = OFN_EXPLORER | OFN_ENABLESIZING | OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST; 
+
+		bool status = GetOpenFileNameA(&ofn);
+		if(!status){
+			free(ofn.lpstrFile);
+			return NULL;
+		}
+	} else {
+		ofn.Flags = OFN_EXPLORER | OFN_ENABLESIZING | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | 
+			OFN_OVERWRITEPROMPT;
+		bool status = GetSaveFileNameA(&ofn);
+		if(!status){
+			free(ofn.lpstrFile);
+			return NULL;
+		}
+	}
+
+	if(pfilter){
+		free(pfilter);
+	}
+
+	return ofn.lpstrFile;
+}
+
 #elif defined(__linux__)
 
 #include <X11/Xlib.h>
@@ -1758,6 +1803,47 @@ MAMUNA_ENUM Mamuna_OpenMessageBox(MAMUNA_ENUM type, const char* title, const cha
 				return MAMUNA_MB_NO;
 		}
 	}
+}
+
+static void replace(char* s, char src, char dst){
+	if(!s) return;
+	size_t len = strlen(s);
+	for(size_t i = 0; i < len; ++i){
+		if(s[i] == src){
+			s[i] = dst;
+		}
+	}
+}
+
+char* Mamuna_OpenFileDialog(const char* title,const char* filter, const char* initialDir, bool save){
+	FILE* cmd = popen("zenity --version", "r");
+	bool xmessage = false;
+	if(!cmd){
+		xmessage = true;
+		cmd = popen("xmessage --version", "r");
+		if(!cmd) return NULL;
+	}
+	pclose(cmd);
+	char* pfilter = filter ? strdup(filter) : NULL;
+	replace(pfilter, ';', ' ');
+
+	char* buff = calloc(256, sizeof(char));
+
+	sprintf(buff, "zenity --file-selection %s%s%s %s ",
+			pfilter ? "--file-filter=\"" : "",
+			pfilter ? pfilter : "", pfilter ? "\"" : "",
+			save ? "--save" : "");
+	cmd = popen(buff, "r");
+	memset(buff, 0, 256);
+	fread(buff, sizeof(char), 256, cmd);
+	if(pfilter) free(pfilter);
+	int status = pclose(cmd);
+	if(status){
+		if(buff) free(buff);
+		return NULL;
+	}
+	replace(buff, '\n', '\0');
+	return buff;
 }
 
 #else 
