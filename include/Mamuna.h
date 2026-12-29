@@ -536,17 +536,6 @@ typedef struct Mamuna_Texture Mamuna_Texture;
 typedef struct Mamuna_Image Mamuna_Image;
 typedef struct Mamuna_Font Mamuna_Font;
 
-typedef struct Mamuna_Material {
-	Mamuna_Shader* shader;
-	size_t countShaders;
-	union texture {
-		Mamuna_Image** img;
-		Mamuna_Texture** tex;
-	} texture;
-	size_t countTextures;
-	uint8_t textureType;
-} Mamuna_Material;
-
 typedef struct Mamuna_Attribute {
 	MAMUNA_ENUM typeAttr;
 	uint32_t index;
@@ -687,7 +676,8 @@ void Mamuna_TextureLoadImage(Mamuna_Texture* texture, Mamuna_Image* image, int x
 void Mamuna_GetTextureSize(Mamuna_Texture* texture, int* w, int* h, int* d, int* levels);
 MAMUNA_ENUM Mamuna_GetTextureFormat(Mamuna_Texture* texture);
 MAMUNA_ENUM Mamuna_GetTextureType(Mamuna_Texture* texture);
-MAMUNA_ENUM Mamuna_BlitTextures(Mamuna_Renderer* renderer, Mamuna_Texture* from, Mamuna_Texture* to, const vec4 srcRect, const vec4 dstRect,
+MAMUNA_ENUM Mamuna_BlitTextures(Mamuna_Renderer* renderer, Mamuna_Texture* from, Mamuna_Texture* to,
+		const vec4 srcRect, const vec4 dstRect,
 		int srcLevel, int dstLevel, bool linear);
 
 void Mamuna_Enable(Mamuna_Renderer* renderer, MAMUNA_ENUM opt);
